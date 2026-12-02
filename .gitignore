@@ -2,3 +2,6 @@
 source/*/*.json
 source/*/*.zip
 build/node_modules/
+
+# Python tools (workplan)
+.venv/
