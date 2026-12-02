@@ -79,6 +79,18 @@ for readability) and the authorities they sit in. A code missing from the data s
 an error rather than silently shrinking the boundary. Select it with
 `?group=<id>`.
 
+## Planning work
+
+Work is planned with [workplan](https://workplan.bayis.co.uk): candidate
+pieces of work are in `workplans/BACKLOG.md`, project rules in
+`workplans/PRINCIPLES.md`. The command installs into a local venv:
+
+```bash
+make venv                       # .venv with workplan, pinned in requirements-dev.txt
+.venv/bin/wp list               # or: source .venv/bin/activate; wp list
+.venv/bin/wp serve              # the board in a local web page
+```
+
 ## Deploying
 
 GitHub Pages, deploy from branch `main`, folder `/`. `.nojekyll` is

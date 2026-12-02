@@ -8,3 +8,24 @@ Every task and every review holds to these.
   an unrelated fix, is raised for a later workplan
 - every write goes through the maintainer: patches are reviewed and
   applied by hand
+
+## This project
+
+- the site is static files served as written: plain ES modules from
+  `<script type="module">`, no framework, no bundler, no npm at runtime
+- anything that needs npm runs in the build container (`make data`,
+  `make vendor`); the host needs docker, make and python3 only
+- data files hold data and call nothing; loading, pure computation and
+  rendering stay in separate modules (assets/js/load, core, render)
+- core modules are pure: no DOM, no fetch, testable with Node alone
+- all Leaflet calls live in assets/js/render/map.js
+- values from outside services reach the page through `textContent`,
+  never as HTML
+- every boundary file and dataset records its source, licence and
+  vintage, and the page shows them
+- a check that fails stops the build or the page loudly; data is never
+  silently dropped or shrunk
+- simplification of boundaries is stated in metres, and an
+  inside/outside answer only ever uses the detailed files
+- analytics never record postcodes, addresses or coordinates
+- British English, ASCII only, in code, comments and documents
