@@ -1,0 +1,50 @@
+/* ==========================================================================
+   Bay Information Systems - corporate styles
+   Copied from bayinfosys/bayinfosys.github.io assets/styles.css
+   (December 2026): tokens, typography, navbar, buttons, form panel.
+   Keep in step with the source; site-specific rules go in style.css.
+   Bootstrap 5.3 supplies the base.
+   ========================================================================== */
+
+:root {
+  --text: #444;
+  --border: #AAA;
+  --flat-bg: #FFF;
+  --dark-bg: #333;     /* navbar, footer, dark sections */
+  --light-bg: #EEE;    /* light text on dark, light sections */
+  --link-hover: #FFF;
+}
+
+body {
+  font-family: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  background-color: var(--flat-bg);
+  color: var(--text);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: inherit;
+  color: var(--text);
+}
+
+.navbar {
+  --bs-navbar-color: var(--light-bg);
+  --bs-navbar-hover-color: var(--link-hover);
+  --bs-navbar-active-color: var(--link-hover);
+}
+
+.btn-custom {
+  background-color: var(--dark-bg);
+  color: var(--flat-bg);
+  border: none;
+}
+
+.btn-custom:hover {
+  background-color: var(--border);
+  color: var(--dark-bg);
+}
+
+.form-panel {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1.25rem;
+}

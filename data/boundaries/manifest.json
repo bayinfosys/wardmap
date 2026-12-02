@@ -1,0 +1,292 @@
+{
+  "layers": {
+    "wards": {
+      "label": "Electoral wards",
+      "vintages": {
+        "2022-05": {
+          "label": "May 2022",
+          "source": "Welsh Government, DataMapWales: Electoral Wards Wales. Open Government Licence v3.0. Contains OS data (c) Crown copyright and database right.",
+          "authorities": {
+            "W06000001": {
+              "name": "Isle of Anglesey",
+              "file": "wards/2022-05/W06000001.json",
+              "bbox": [
+                -4.700685,
+                53.126125,
+                -4.019034,
+                53.435796
+              ],
+              "wards": 14,
+              "bytes": 839555
+            },
+            "W06000002": {
+              "name": "Gwynedd",
+              "file": "wards/2022-05/W06000002.json",
+              "bbox": [
+                -4.804383,
+                52.536785,
+                -3.436783,
+                53.280413
+              ],
+              "wards": 65,
+              "bytes": 1967056
+            },
+            "W06000003": {
+              "name": "Conwy",
+              "file": "wards/2022-05/W06000003.json",
+              "bbox": [
+                -4.031332,
+                52.949356,
+                -3.454589,
+                53.342853
+              ],
+              "wards": 30,
+              "bytes": 761538
+            },
+            "W06000004": {
+              "name": "Denbighshire",
+              "file": "wards/2022-05/W06000004.json",
+              "bbox": [
+                -3.602006,
+                52.861925,
+                -3.090296,
+                53.357335
+              ],
+              "wards": 29,
+              "bytes": 570645
+            },
+            "W06000005": {
+              "name": "Flintshire",
+              "file": "wards/2022-05/W06000005.json",
+              "bbox": [
+                -3.400598,
+                53.072126,
+                -2.920276,
+                53.360788
+              ],
+              "wards": 45,
+              "bytes": 613990
+            },
+            "W06000006": {
+              "name": "Wrexham",
+              "file": "wards/2022-05/W06000006.json",
+              "bbox": [
+                -3.375523,
+                52.866594,
+                -2.724134,
+                53.13431
+              ],
+              "wards": 49,
+              "bytes": 831663
+            },
+            "W06000008": {
+              "name": "Ceredigion",
+              "file": "wards/2022-05/W06000008.json",
+              "bbox": [
+                -4.697222,
+                52.026744,
+                -3.658159,
+                52.562405
+              ],
+              "wards": 34,
+              "bytes": 1649750
+            },
+            "W06000009": {
+              "name": "Pembrokeshire",
+              "file": "wards/2022-05/W06000009.json",
+              "bbox": [
+                -5.670303,
+                51.595924,
+                -4.48559,
+                52.118044
+              ],
+              "wards": 59,
+              "bytes": 2798087
+            },
+            "W06000010": {
+              "name": "Carmarthenshire",
+              "file": "wards/2022-05/W06000010.json",
+              "bbox": [
+                -4.723076,
+                51.64444,
+                -3.647125,
+                52.142396
+              ],
+              "wards": 51,
+              "bytes": 1745131
+            },
+            "W06000011": {
+              "name": "Swansea",
+              "file": "wards/2022-05/W06000011.json",
+              "bbox": [
+                -4.33392,
+                51.534987,
+                -3.842728,
+                51.774188
+              ],
+              "wards": 32,
+              "bytes": 651703
+            },
+            "W06000012": {
+              "name": "Neath Port Talbot",
+              "file": "wards/2022-05/W06000012.json",
+              "bbox": [
+                -3.936486,
+                51.527164,
+                -3.561762,
+                51.810354
+              ],
+              "wards": 34,
+              "bytes": 510634
+            },
+            "W06000013": {
+              "name": "Bridgend",
+              "file": "wards/2022-05/W06000013.json",
+              "bbox": [
+                -3.769925,
+                51.468342,
+                -3.463012,
+                51.645835
+              ],
+              "wards": 28,
+              "bytes": 381274
+            },
+            "W06000014": {
+              "name": "Vale of Glamorgan",
+              "file": "wards/2022-05/W06000014.json",
+              "bbox": [
+                -3.647663,
+                51.378779,
+                -3.159699,
+                51.51538
+              ],
+              "wards": 24,
+              "bytes": 404865
+            },
+            "W06000015": {
+              "name": "Cardiff",
+              "file": "wards/2022-05/W06000015.json",
+              "bbox": [
+                -3.343766,
+                51.374555,
+                -3.068902,
+                51.560504
+              ],
+              "wards": 28,
+              "bytes": 253124
+            },
+            "W06000016": {
+              "name": "Rhondda Cynon Taf",
+              "file": "wards/2022-05/W06000016.json",
+              "bbox": [
+                -3.593705,
+                51.498962,
+                -3.236311,
+                51.830124
+              ],
+              "wards": 46,
+              "bytes": 604862
+            },
+            "W06000018": {
+              "name": "Caerphilly",
+              "file": "wards/2022-05/W06000018.json",
+              "bbox": [
+                -3.334461,
+                51.545637,
+                -3.063692,
+                51.798971
+              ],
+              "wards": 31,
+              "bytes": 415053
+            },
+            "W06000019": {
+              "name": "Blaenau Gwent",
+              "file": "wards/2022-05/W06000019.json",
+              "bbox": [
+                -3.310086,
+                51.681276,
+                -3.106008,
+                51.825483
+              ],
+              "wards": 14,
+              "bytes": 128911
+            },
+            "W06000020": {
+              "name": "Torfaen",
+              "file": "wards/2022-05/W06000020.json",
+              "bbox": [
+                -3.143917,
+                51.606672,
+                -2.958886,
+                51.796228
+              ],
+              "wards": 18,
+              "bytes": 283221
+            },
+            "W06000021": {
+              "name": "Monmouthshire",
+              "file": "wards/2022-05/W06000021.json",
+              "bbox": [
+                -3.157345,
+                51.51721,
+                -2.649865,
+                51.983136
+              ],
+              "wards": 39,
+              "bytes": 1197449
+            },
+            "W06000022": {
+              "name": "Newport",
+              "file": "wards/2022-05/W06000022.json",
+              "bbox": [
+                -3.124185,
+                51.494925,
+                -2.803005,
+                51.649469
+              ],
+              "wards": 21,
+              "bytes": 306056
+            },
+            "W06000023": {
+              "name": "Powys",
+              "file": "wards/2022-05/W06000023.json",
+              "bbox": [
+                -3.929353,
+                51.752746,
+                -2.949621,
+                52.901561
+              ],
+              "wards": 60,
+              "bytes": 3331489
+            },
+            "W06000024": {
+              "name": "Merthyr Tydfil",
+              "file": "wards/2022-05/W06000024.json",
+              "bbox": [
+                -3.453139,
+                51.644675,
+                -3.273919,
+                51.835056
+              ],
+              "wards": 11,
+              "bytes": 152739
+            }
+          }
+        }
+      }
+    },
+    "authorities": {
+      "label": "Local authorities",
+      "vintages": {
+        "2022-05": {
+          "label": "May 2022",
+          "file": "authorities/2022-05/wales.json"
+        }
+      }
+    }
+  },
+  "default": {
+    "layer": "wards",
+    "vintage": "2022-05"
+  }
+}
