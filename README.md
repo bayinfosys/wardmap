@@ -42,6 +42,8 @@ etl/                               the ETL: boundary pipeline, manifest,
                                    npm tools
 etl/definitions/groups.json        named groups of wards, written by hand
 docker/etl.Dockerfile              the container the ETL runs in
+docker/test.Dockerfile             the container the tests run in
+tests/                             JS tests (never published)
 source/                            raw downloads (not committed)
 workplans/                         planned work (workplan)
 ```
@@ -104,6 +106,30 @@ and refuses to write anything if one is not; otherwise it copies the file
 to `site/assets/data/groups.json`, where the page loads it. The page
 checks again at start-up rather than silently shrinking the boundary.
 Select a group with `?group=<id>`.
+
+## Testing
+
+The tests are in `tests/`, outside `site/`, so they are never published.
+They mirror `site/assets/js` (`tests/core/geometry.test.mjs` tests
+`site/assets/js/core/geometry.js`) and use Node's built-in runner,
+`node:test` and `node:assert`, with no npm packages. Hand-made data
+lives in `tests/fixtures/`: `authority.json` is three wards near 0,0,
+drawn in a comment in `tests/helpers/fixture.mjs`, small enough that
+every expected answer can be checked by eye. No test touches the
+network: `tests/helpers/fetch.mjs` stands in for `fetch` with canned
+responses and records each request.
+
+```bash
+make test            # build docker/test.Dockerfile, run tests/**/*.test.mjs
+```
+
+The container gets `site/assets/js` and `tests/` read-only, at the same
+relative paths as in the repository, and runs as the calling user. A run
+that finds no test files fails. Not tested here: the render functions
+that need a DOM, and the Leaflet map in `site/assets/js/render/map.js`.
+
+`wp merge` runs `make test` first, through the `pre-merge` hook in
+`workplans/config.toml`, so a workplan whose tests fail cannot merge.
 
 ## Planning work
 

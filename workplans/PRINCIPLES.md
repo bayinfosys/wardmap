@@ -18,6 +18,8 @@ Every task and every review holds to these.
 - data files hold data and call nothing; loading, pure computation and
   rendering stay in separate modules (site/assets/js/load, core, render)
 - core modules are pure: no DOM, no fetch, testable with Node alone
+- tests live in tests/, never under site/, and run with `make test` in
+  a container
 - all Leaflet calls live in site/assets/js/render/map.js
 - values from outside services reach the page through `textContent`,
   never as HTML

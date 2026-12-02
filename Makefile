@@ -10,12 +10,15 @@
 #   make vendor                refresh site/assets/vendor/leaflet
 #   make serve                 local preview of site/ on http://localhost:8000
 #   make venv                  .venv with workplan (requirements-dev.txt)
+#   make test-image            build the test container image
+#   make test                  run tests/ in the test container
 
 IMAGE   := wardmap-etl
+TEST_IMAGE := wardmap-test
 VINTAGE ?= 2022-05
 RUN     := docker run --rm -u $(shell id -u):$(shell id -g) -v "$(CURDIR)":/work $(IMAGE)
 
-.PHONY: etl-image data vendor serve venv
+.PHONY: etl-image data vendor serve venv test-image test
 
 etl-image:
 	docker build -t $(IMAGE) -f docker/etl.Dockerfile etl
@@ -34,3 +37,13 @@ serve:
 venv:
 	python3 -m venv .venv
 	.venv/bin/pip install -r requirements-dev.txt
+
+test-image:
+	docker build -t $(TEST_IMAGE) -f docker/test.Dockerfile docker
+
+# The modules and the tests, read-only, at their repository paths.
+test: test-image
+	docker run --rm -u $(shell id -u):$(shell id -g) \
+	  -v "$(CURDIR)/site/assets/js":/work/site/assets/js:ro \
+	  -v "$(CURDIR)/tests":/work/tests:ro \
+	  $(TEST_IMAGE)

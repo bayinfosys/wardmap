@@ -5,28 +5,6 @@ heading as a slug. Under it, the first paragraph is the goal, `- `
 lines are the tasks in view, and an optional trailer block, such as
 `Depends: <item>`, ends it. The order of the items carries no meaning.
 
-## JS tests
-
-The front-end modules have tests that run in a container with Node
-alone; the tests live outside the published site/ folder, and `make
-test` and `wp merge` run them. This builds on the layout from the
-project-structure workplan.
-
-- tests/ at the repository root, never under site/, so GitHub Pages
-  never serves them
-- docker/test.Dockerfile: Node only; `make test` runs it with
-  site/assets/js and tests/ mounted read-only, at the same relative
-  paths, so tests import the modules as `../site/assets/js/...`
-- `node --test`, Node's built-in runner: no npm packages
-- tests for core/geometry.js: point in polygon with holes and
-  multipolygons, bounding boxes, distance to segments against known
-  distances
-- tests for core/lookup.js and core/groups.js on a small hand-made
-  authority file, including a shared edge that groupOutline must drop
-- tests for the geocode clients with fetch stubbed: postcode
-  recognition, a missing postcode, a postcode with no location
-- `make test` as the `pre-merge` hook in workplans/config.toml
-
 ## Container build
 
 `make data` and `make vendor` run in the ETL container on a
@@ -194,3 +172,26 @@ site/assets/bayis.css.
 - link the live bayis.co.uk stylesheet, or adopt the shared
   bayis-application-theme once it exists
 - remove the copy, and check the page renders the same
+
+## Browser tests
+
+The modules that need a browser are tested in one: the render
+functions that fill the page's templates, and the Leaflet map, run in a
+headless browser in a container, as the js-tests workplan left for
+later.
+
+- a headless browser in a container, with nothing installed on the
+  host; `make test` or a target beside it runs it
+- renderResult, renderMessage and renderVintages against the real
+  templates in site/index.html: values reach the page as text, never as
+  HTML
+- the map draws a fixture authority, highlights a ward and moves the
+  pin, with map tiles and outside services stubbed
+
+## Distance at 1 km
+
+formatDistance in site/assets/js/render/result.js shows "1000 m" for
+distances from 999.5 m up to 1 km, where "1.0 km" is meant.
+
+- round to whole metres before choosing metres or kilometres
+- tests for 999.5 m and 999.9 m in tests/render/result.test.mjs
