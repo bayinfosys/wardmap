@@ -5,3 +5,5 @@ build/node_modules/
 
 # Python tools (workplan)
 .venv/
+workplans/*/*/output.patch
+workplans/*/*/COMMIT_MSG
