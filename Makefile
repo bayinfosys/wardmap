@@ -3,7 +3,7 @@
 #
 #   make data                  rebuild data/boundaries from source/2022-05
 #   make data VINTAGE=2021-02  add another time layer from source/2021-02
-#   make vendor                refresh lib/leaflet
+#   make vendor                refresh assets/vendor/leaflet
 #   make serve                 local preview on http://localhost:8000
 
 IMAGE   := wardmap-build

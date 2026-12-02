@@ -1,6 +1,6 @@
 // UI wiring only: reads input, calls the load/core modules, hands results
 // to the render modules.
-import { GROUPS, DEFAULT_GROUP } from './data/groups.js';
+import { loadGroups } from './load/groups.js';
 import { appState } from './state/state.js';
 import { loadManifest, loadAuthority, loadOverview } from './load/boundaries.js';
 import { vintageEntry, vintagesOf, authoritiesAt, authoritiesInView, wardAt } from './core/lookup.js';
@@ -132,10 +132,11 @@ vintageSelect.addEventListener('change', function () {
 // ---- start-up ----
 
 async function init() {
+  const groups = await loadGroups();
   const params = new URLSearchParams(location.search);
-  appState.groupId = params.get('group') || DEFAULT_GROUP;
-  appState.group = GROUPS[appState.groupId];
-  if (!appState.group) throw new Error('Unknown group "' + appState.groupId + '". Known: ' + Object.keys(GROUPS).join(', '));
+  appState.groupId = params.get('group') || groups.default;
+  appState.group = groups.groups[appState.groupId];
+  if (!appState.group) throw new Error('Unknown group "' + appState.groupId + '". Known: ' + Object.keys(groups.groups).join(', '));
 
   const g = appState.group;
   document.getElementById('groupName').textContent = g.name;

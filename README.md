@@ -3,7 +3,8 @@
 A static boundary checker: type a postcode or address (or click the map)
 and see whether it falls inside a named group of electoral wards - first
 up, the Ancient Parish of Hawarden. Runs entirely in the browser and is
-served as plain files by GitHub Pages. No backend, no API keys.
+served as plain files by GitHub Pages (or `python3 -m http.server 8000`
+for local testing). No backend, no API keys.
 
 ## How it works
 
@@ -21,18 +22,21 @@ served as plain files by GitHub Pages. No backend, no API keys.
 ## Layout
 
 ```text
-index.html, bayis.css, style.css   page, corporate styles, app styles
-main.js                            UI wiring only
-data/groups.js                     named groups of ward codes (pure data)
-data/boundaries/                   built boundary files (committed)
-core/                              pure maths and queries, no DOM, no fetch
-load/boundaries.js                 fetch + prepare boundary files, cached
-geocode/                           postcodes.io and Nominatim clients
-render/                            all Leaflet calls; <template> filling
-state/state.js                     the only mutable state
-lib/leaflet/                       pinned Leaflet 1.9.4 ES module build
-build/                             build container: Mapshaper, scripts
-source/                            raw downloads (not committed)
+index.html                    the page (served from the root)
+assets/bayis.css              corporate styles, copied from bayis.co.uk
+assets/style.css              app layout and map colours
+assets/img/                   logos
+assets/js/main.js             UI wiring only
+assets/js/core/               pure maths and queries, no DOM, no fetch
+assets/js/load/               fetch + prepare data files, cached
+assets/js/geocode/            postcodes.io and Nominatim clients
+assets/js/render/             all Leaflet calls; <template> filling
+assets/js/state/state.js      the only mutable state
+assets/vendor/leaflet/        pinned Leaflet 1.9.4 ES module build
+data/groups.json              named groups of wards
+data/boundaries/              built boundary files (committed)
+build/                        build container: Mapshaper, scripts
+source/                       raw downloads (not committed)
 ```
 
 ## Time layers
@@ -56,7 +60,7 @@ only docker and make.
 
 ```bash
 make data            # source/2022-05 -> data/boundaries (about 3 s)
-make vendor          # refresh lib/leaflet from the pinned version
+make vendor          # refresh assets/vendor/leaflet from the pinned version
 make serve           # http://localhost:8000
 ```
 
@@ -70,8 +74,8 @@ about 165 KB gzipped).
 
 ## Adding a group
 
-Add an entry to `data/groups.js` with the ward codes (`W05...`) and the
-authorities they sit in. A code missing from the data stops the page with
+Add an entry to `data/groups.json` with the wards (`W05...` codes, names
+for readability) and the authorities they sit in. A code missing from the data stops the page with
 an error rather than silently shrinking the boundary. Select it with
 `?group=<id>`.
 
@@ -86,7 +90,7 @@ present so files are served as-is.
   Government Licence v3.0. Contains OS data (c) Crown copyright and
   database right.
 - Map tiles: (c) OpenStreetMap contributors.
-- Leaflet: BSD-2-Clause, see `lib/leaflet/LICENSE`.
+- Leaflet: BSD-2-Clause, see `assets/vendor/leaflet/LICENSE`.
 
 clientlog records page views and the kind and outcome of each check
 (`source`, `inside`, `near_boundary`). It never records postcodes,

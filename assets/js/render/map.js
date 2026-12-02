@@ -1,6 +1,6 @@
 // All Leaflet calls live here. Colours come from CSS custom properties in
 // style.css, read once when the map is created.
-import * as L from '../lib/leaflet/leaflet-src.esm.js';
+import * as L from '../../vendor/leaflet/leaflet-src.esm.js';
 
 const WALES_CENTRE = [52.35, -3.8];
 

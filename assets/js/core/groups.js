@@ -2,16 +2,16 @@
 import { forEachRing } from './geometry.js';
 
 export function groupContains(group, wardCode) {
-  return group.wardCodes.indexOf(wardCode) !== -1;
+  return group.wards.some(w => w.code === wardCode);
 }
 
-// Ward codes listed in the group that are missing from the loaded
-// authorities. A typo in data/groups.js should fail loudly, not silently
-// shrink the boundary.
+// Wards listed in the group that are missing from the loaded authorities.
+// A typo in data/groups.json should fail loudly, not silently shrink the
+// boundary.
 export function missingWards(group, authorities) {
   const present = new Set();
   authorities.forEach(a => a.wards.forEach(w => present.add(w.code)));
-  return group.wardCodes.filter(code => !present.has(code));
+  return group.wards.filter(w => !present.has(w.code)).map(w => w.code + ' (' + w.name + ')');
 }
 
 // The group's outer boundary as a list of segments. The build keeps

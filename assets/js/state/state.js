@@ -3,7 +3,7 @@
 export const appState = {
   manifest: null,
   groupId: null,
-  group: null,           // entry from data/groups.js
+  group: null,           // entry from data/groups.json
   groupAuthorities: [],  // prepared authorities the group spans
   outline: [],           // group boundary segments, for distance checks
   displayVintage: null   // the time layer shown on the map
