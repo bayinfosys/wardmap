@@ -4,7 +4,8 @@
 #
 #   make etl-image             build the ETL container image
 #   make data                  rebuild site/assets/data/boundaries from source/2022-05,
-#                              then check and copy etl/definitions/groups.json
+#                              check and copy etl/definitions/groups.json,
+#                              then check everything written
 #   make data VINTAGE=2021-02  add another time layer from source/2021-02
 #   make vendor                refresh site/assets/vendor/leaflet
 #   make serve                 local preview of site/ on http://localhost:8000
@@ -22,6 +23,7 @@ etl-image:
 data: etl-image
 	$(RUN) boundaries $(VINTAGE)
 	$(RUN) groups
+	$(RUN) check
 
 vendor: etl-image
 	$(RUN) vendor

@@ -1,0 +1,19 @@
+{
+  "note": "Each point pins the ward it resolves to with the current data. Positions are approximate, so names say near; ward null means outside Wales.",
+  "layer": "wards",
+  "vintage": "2022-05",
+  "landmarks": [
+    { "name": "near Cardiff Castle",            "lng": -3.1812, "lat": 51.4822, "ward": "W05001274", "ward_name": "Cathays" },
+    { "name": "near the Senedd, Cardiff Bay",   "lng": -3.1622, "lat": 51.4639, "ward": "W05001271", "ward_name": "Butetown" },
+    { "name": "near Hawarden village",          "lng": -3.0262, "lat": 53.1846, "ward": "W05001594", "ward_name": "Hawarden: Mancot" },
+    { "name": "near Caernarfon Castle",         "lng": -4.2769, "lat": 53.1393, "ward": "W05001519", "ward_name": "Canol Tref Caernarfon" },
+    { "name": "near Aberystwyth town centre",   "lng": -4.0829, "lat": 52.4153, "ward": "W05001300", "ward_name": "Aberystwyth Morfa a Glais" },
+    { "name": "near Swansea Guildhall",         "lng": -3.9606, "lat": 51.6146, "ward": "W05001067", "ward_name": "Uplands" },
+    { "name": "near Wrexham town centre",       "lng": -2.9925, "lat": 53.0442, "ward": "W05001728", "ward_name": "Erddig" },
+    { "name": "near Brecon Cathedral",          "lng": -3.3929, "lat": 51.9531, "ward": "W05001120", "ward_name": "Brecon East" },
+    { "name": "near St Davids Cathedral",       "lng": -5.2694, "lat": 51.8817, "ward": "W05001484", "ward_name": "St. David's" },
+    { "name": "near Llandudno town centre",     "lng": -3.8276, "lat": 53.3240, "ward": "W05001416", "ward_name": "Gogarth Mostyn" },
+    { "name": "Chester, England",               "lng": -2.8913, "lat": 53.1905, "ward": null },
+    { "name": "Irish Sea, north of Anglesey",   "lng": -4.5000, "lat": 53.6000, "ward": null }
+  ]
+}

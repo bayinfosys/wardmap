@@ -77,6 +77,21 @@ The ETL reprojects from British National Grid to WGS84, simplifies at a
 by authority and checks every ward's authority two ways. It writes nothing
 if a check fails.
 
+The last step, `etl/check.mjs`, reads back what the page will read and
+checks it: ward counts and file sizes against the manifest, every ward
+code once, closed rings, every coordinate inside Wales (a missed
+reprojection or swapped axes fails here), and the authorities overview
+against the manifest. It also resolves the points in
+`etl/definitions/landmarks.json` to wards with the page's own lookup
+code (`site/assets/js/core`), and fails if any lands somewhere else. It
+prints a short report with an example record; any failure fails `make
+data`. Run it alone with `etl/run.sh check` in the container.
+
+A landmark pins today's answer, not surveyed truth: add one with a
+point, the ward code and name it resolves to now (or `null` for outside
+Wales), and the check will flag any later change in the data or the
+lookup that moves it.
+
 Current output: 762 wards in 22 files, 0.1-3.3 MB each (Flintshire 600 KB,
 about 165 KB gzipped).
 
