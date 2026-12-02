@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Copies the pinned Leaflet build into assets/vendor/leaflet so the site loads it
-# from its own origin as an ES module, with no CDN and no bundler.
+# Copies the pinned Leaflet build into site/assets/vendor/leaflet so the
+# site loads it from its own origin as an ES module, with no CDN and no bundler.
 set -euo pipefail
 TOOLS="${TOOLS:-$(cd "$(dirname "$0")" && pwd)}"
 SRC="$TOOLS/node_modules/leaflet/dist"
-DEST="assets/vendor/leaflet"
+DEST="site/assets/vendor/leaflet"
 
 rm -rf "$DEST"
 mkdir -p "$DEST/images"

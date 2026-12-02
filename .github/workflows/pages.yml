@@ -1,0 +1,48 @@
+name: pages
+
+# Publishes site/ to wardmap.bayis.co.uk with GitHub Pages. Only site/ is
+# uploaded: the ETL, Dockerfiles, sources and workplans are never served.
+# The site is static files as committed, so there is no build step and no
+# Jekyll.
+#
+# Publishes on a push to main and by hand.
+#
+# One-time settings: Settings, Pages, Source: GitHub Actions; custom
+# domain wardmap.bayis.co.uk.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

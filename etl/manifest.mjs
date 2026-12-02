@@ -1,7 +1,7 @@
 // Splits the processed all-Wales ward layer into one file per local
 // authority, checks it, and records the result in manifest.json.
 //
-//   node make-manifest.mjs <wards.json> <out dir> <vintage>
+//   node manifest.mjs <wards.json> <out dir> <vintage> <authorities.json>
 //
 // The manifest is merged, not overwritten: building a second vintage adds
 // an entry alongside the first. This is what the time layers hang off.
@@ -10,7 +10,7 @@ import path from 'node:path';
 
 const [wardsPath, outDir, vintage, authoritiesPath] = process.argv.slice(2);
 if (!wardsPath || !outDir || !authoritiesPath || !/^\d{4}-\d{2}$/.test(vintage || '')) {
-  console.error('usage: make-manifest.mjs <wards.json> <out dir> <YYYY-MM> <authorities.json>');
+  console.error('usage: manifest.mjs <wards.json> <out dir> <YYYY-MM> <authorities.json>');
   process.exit(2);
 }
 

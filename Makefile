@@ -1,29 +1,33 @@
-# Everything that needs npm runs inside the build container, so the only
-# host requirements are docker and make (and python3 for `make serve`).
+# Everything that needs npm runs inside the ETL container (etl/, built
+# from docker/etl.Dockerfile), so the only host requirements are docker
+# and make (and python3 for `make serve` and `make venv`).
 #
-#   make data                  rebuild data/boundaries from source/2022-05
+#   make etl-image             build the ETL container image
+#   make data                  rebuild site/assets/data/boundaries from source/2022-05,
+#                              then check and copy etl/definitions/groups.json
 #   make data VINTAGE=2021-02  add another time layer from source/2021-02
-#   make vendor                refresh assets/vendor/leaflet
-#   make serve                 local preview on http://localhost:8000
+#   make vendor                refresh site/assets/vendor/leaflet
+#   make serve                 local preview of site/ on http://localhost:8000
 #   make venv                  .venv with workplan (requirements-dev.txt)
 
-IMAGE   := wardmap-build
+IMAGE   := wardmap-etl
 VINTAGE ?= 2022-05
 RUN     := docker run --rm -u $(shell id -u):$(shell id -g) -v "$(CURDIR)":/work $(IMAGE)
 
-.PHONY: image data vendor serve venv
+.PHONY: etl-image data vendor serve venv
 
-image:
-	docker build -t $(IMAGE) build
+etl-image:
+	docker build -t $(IMAGE) -f docker/etl.Dockerfile etl
 
-data: image
+data: etl-image
 	$(RUN) boundaries $(VINTAGE)
+	$(RUN) groups
 
-vendor: image
+vendor: etl-image
 	$(RUN) vendor
 
 serve:
-	python3 -m http.server 8000
+	python3 -m http.server 8000 -d site
 
 venv:
 	python3 -m venv .venv

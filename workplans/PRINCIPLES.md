@@ -13,12 +13,12 @@ Every task and every review holds to these.
 
 - the site is static files served as written: plain ES modules from
   `<script type="module">`, no framework, no bundler, no npm at runtime
-- anything that needs npm runs in the build container (`make data`,
+- anything that needs npm runs in the ETL container (`make data`,
   `make vendor`); the host needs docker, make and python3 only
 - data files hold data and call nothing; loading, pure computation and
-  rendering stay in separate modules (assets/js/load, core, render)
+  rendering stay in separate modules (site/assets/js/load, core, render)
 - core modules are pure: no DOM, no fetch, testable with Node alone
-- all Leaflet calls live in assets/js/render/map.js
+- all Leaflet calls live in site/assets/js/render/map.js
 - values from outside services reach the page through `textContent`,
   never as HTML
 - every boundary file and dataset records its source, licence and

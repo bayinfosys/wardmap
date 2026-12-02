@@ -1,7 +1,7 @@
 # Raw downloads are large; only the processed output under data/ is committed.
 source/*/*.json
 source/*/*.zip
-build/node_modules/
+etl/node_modules/
 
 # Python tools (workplan)
 .venv/

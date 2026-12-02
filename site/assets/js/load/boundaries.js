@@ -4,7 +4,7 @@
 import { geometryBbox } from '../core/geometry.js';
 import { vintageEntry } from '../core/lookup.js';
 
-const BASE = 'data/boundaries/';
+const BASE = 'assets/data/boundaries/';
 const cache = new Map(); // url -> Promise
 
 function cached(url, prepare) {

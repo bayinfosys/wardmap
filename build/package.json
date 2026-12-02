@@ -1,9 +1,0 @@
-{
-  "name": "wardmap-build",
-  "private": true,
-  "description": "Build-time tools for wardmap. Runs inside the build container only; the site itself has no npm dependencies.",
-  "dependencies": {
-    "leaflet": "1.9.4",
-    "mapshaper": "0.8.17"
-  }
-}

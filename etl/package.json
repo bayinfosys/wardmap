@@ -1,0 +1,9 @@
+{
+  "name": "wardmap-etl",
+  "private": true,
+  "description": "ETL tools for wardmap. Runs inside the ETL container only; the site itself has no npm dependencies.",
+  "dependencies": {
+    "leaflet": "1.9.4",
+    "mapshaper": "0.8.17"
+  }
+}

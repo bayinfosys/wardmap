@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 # Turns one vintage of raw DataMapWales downloads into the files the site
 # loads: one GeoJSON file of wards per local authority, a simplified
-# authorities overview, and an updated data/boundaries/manifest.json.
+# authorities overview, and an updated site/assets/data/boundaries/manifest.json.
 #
 # Input  (not committed, see source/README.md):
 #   source/<vintage>/electoral-wards.json     British National Grid (EPSG:27700)
 #   source/<vintage>/local-authorities.json   British National Grid (EPSG:27700)
 # Output (committed, served by GitHub Pages):
-#   data/boundaries/wards/<vintage>/<LA code>.json
-#   data/boundaries/authorities/<vintage>/wales.json
-#   data/boundaries/manifest.json
+#   site/assets/data/boundaries/wards/<vintage>/<LA code>.json
+#   site/assets/data/boundaries/authorities/<vintage>/wales.json
+#   site/assets/data/boundaries/manifest.json
 set -euo pipefail
 
-VINTAGE="${1:?usage: build-boundaries.sh <vintage, e.g. 2022-05>}"
+VINTAGE="${1:?usage: boundaries.sh <vintage, e.g. 2022-05>}"
 TOOLS="${TOOLS:-$(cd "$(dirname "$0")" && pwd)}"
 SRC="source/$VINTAGE"
-OUT="data/boundaries"
+OUT="site/assets/data/boundaries"
 WARDS_IN="$SRC/electoral-wards.json"
 LA_IN="$SRC/local-authorities.json"
 
@@ -55,4 +55,4 @@ mapshaper -i "$WARDS_IN" \
   -o "$TMP/wards.json" format=geojson precision=0.000001
 
 echo "== split by authority, check, write manifest"
-node "$TOOLS/make-manifest.mjs" "$TMP/wards.json" "$OUT" "$VINTAGE" "$OUT/authorities/$VINTAGE/wales.json"
+node "$TOOLS/manifest.mjs" "$TMP/wards.json" "$OUT" "$VINTAGE" "$OUT/authorities/$VINTAGE/wales.json"
