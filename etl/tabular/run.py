@@ -1,0 +1,73 @@
+"""Runs the tabular ETL: ingest the census downloads, build the SQL
+layers, print the report, and save each layer for inspection.
+
+    python3 etl/tabular/run.py [--source source/census] [--out build/tabular]
+
+With --out, each layer is written to <out>/<layer>.sqlite, replacing
+the file from any earlier run. Open one with sqlite3, or several
+together:
+
+    sqlite3 build/tabular/bronze.sqlite
+    sqlite> ATTACH 'build/tabular/ingest.sqlite' AS ingest;
+
+Data errors are counted in the report and never stop the run; the exit
+code is non-zero only when the pipeline itself is broken.
+
+Python standard library only.
+"""
+import argparse
+import os
+import sys
+
+import ingest
+import runner
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+LAYERS_ROOT = os.path.join(HERE, "layers")
+SQL_LAYERS = ["bronze"]
+LAYERS = ["ingest"] + SQL_LAYERS
+
+
+def build(source, layers_root=LAYERS_ROOT):
+    """Ingest and every SQL layer; returns the connection."""
+    conn = runner.connect(LAYERS)
+    ingest.ingest_census(conn, source)
+    for layer in SQL_LAYERS:
+        runner.run_layer(conn, os.path.join(layers_root, layer), layer)
+    return conn
+
+
+def save(conn, out):
+    """Write each layer to <out>/<layer>.sqlite, replacing earlier files.
+    Each is written beside its final name, then moved into place."""
+    os.makedirs(out, exist_ok=True)
+    for layer in runner.layers(conn):
+        final = os.path.join(out, f"{layer}.sqlite")
+        partial = final + ".partial"
+        if os.path.exists(partial):
+            os.remove(partial)
+        conn.execute(f'VACUUM "{layer}" INTO ?', (partial,))
+        os.replace(partial, final)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Run the tabular ETL.")
+    parser.add_argument("--source", default="source/census",
+                        help="folder of census downloads, one subfolder per census")
+    parser.add_argument("--out", default=None,
+                        help="folder to save each layer to as <layer>.sqlite")
+    args = parser.parse_args(argv)
+    try:
+        conn = build(args.source)
+    except runner.PipelineError as e:
+        print(f"pipeline error: {e}", file=sys.stderr)
+        return 1
+    print(runner.format_report(runner.report(conn)))
+    if args.out:
+        save(conn, args.out)
+        print(f"saved {', '.join(runner.layers(conn))} to {args.out}/")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

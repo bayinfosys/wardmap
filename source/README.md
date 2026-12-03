@@ -17,3 +17,22 @@ its authority and refuses to write anything if they disagree.
 
 Both datasets are Open Government Licence v3.0 and contain OS data
 (c) Crown copyright and database right.
+
+## Census
+
+Not committed either. Census tables are downloaded from Nomis
+(https://www.nomisweb.co.uk), one CSV per table, into a folder named
+for the census:
+
+```text
+source/census/2021/ts054-tenure.csv      any file name ending .csv
+```
+
+For each table, in the Nomis web query: pick the table (for example
+TS054 Tenure) with every category ticked; as the geography, "2022
+ward" (or local authorities, or countries); and download as CSV. The
+table, its population, units and geography are read from the file
+itself, so the file name is only for people. Then run `make tabular`.
+
+Census data: Office for National Statistics, Open Government Licence
+v3.0.

@@ -11,14 +11,20 @@
 #   make serve                 local preview of site/ on http://localhost:8000
 #   make venv                  .venv with workplan (requirements-dev.txt)
 #   make test-image            build the test container image
-#   make test                  run tests/ in the test container
+#   make tabular-image         build the tabular ETL container image
+#   make tabular               ingest source/census and build the SQL
+#                              layers, print the report, save each layer
+#                              to build/tabular/<layer>.sqlite
+#   make test                  run the JS tests in the test container,
+#                              then tests/tabular in the tabular image
 
 IMAGE   := wardmap-etl
 TEST_IMAGE := wardmap-test
+TABULAR_IMAGE := wardmap-tabular
 VINTAGE ?= 2022-05
 RUN     := docker run --rm -u $(shell id -u):$(shell id -g) -v "$(CURDIR)":/work $(IMAGE)
 
-.PHONY: etl-image data vendor serve venv test-image test
+.PHONY: etl-image data vendor serve venv test-image tabular-image tabular test
 
 etl-image:
 	docker build -t $(IMAGE) -f docker/etl.Dockerfile etl
@@ -41,9 +47,27 @@ venv:
 test-image:
 	docker build -t $(TEST_IMAGE) -f docker/test.Dockerfile docker
 
-# The modules and the tests, read-only, at their repository paths.
-test: test-image
+tabular-image:
+	docker build -t $(TABULAR_IMAGE) -f docker/tabular.Dockerfile docker
+
+# The repository read-only; only build/ is writable.
+tabular: tabular-image
+	mkdir -p build
+	docker run --rm -u $(shell id -u):$(shell id -g) \
+	  -v "$(CURDIR)":/work:ro \
+	  -v "$(CURDIR)/build":/work/build \
+	  $(TABULAR_IMAGE) \
+	  python3 etl/tabular/run.py --source source/census --out build/tabular
+
+# The modules and the tests, read-only, at their repository paths. Python
+# fails a run that finds no tests (exit 5), as the JS container does.
+test: test-image tabular-image
 	docker run --rm -u $(shell id -u):$(shell id -g) \
 	  -v "$(CURDIR)/site/assets/js":/work/site/assets/js:ro \
 	  -v "$(CURDIR)/tests":/work/tests:ro \
 	  $(TEST_IMAGE)
+	docker run --rm -u $(shell id -u):$(shell id -g) \
+	  -v "$(CURDIR)/etl/tabular":/work/etl/tabular:ro \
+	  -v "$(CURDIR)/tests/tabular":/work/tests/tabular:ro \
+	  $(TABULAR_IMAGE) \
+	  python3 -m unittest discover -s tests/tabular -t tests/tabular

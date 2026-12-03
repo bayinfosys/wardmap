@@ -41,11 +41,18 @@ etl/                               the ETL: boundary pipeline, manifest,
                                    group check, Leaflet copy; pinned
                                    npm tools
 etl/definitions/groups.json        named groups of wards, written by hand
+etl/tabular/                       the tabular ETL: layers of SQL in
+                                   SQLite, Python standard library only
 docker/etl.Dockerfile              the container the ETL runs in
-docker/test.Dockerfile             the container the tests run in
+docker/test.Dockerfile             the container the JS tests run in
+docker/tabular.Dockerfile          the container the tabular ETL and its
+                                   tests run in
 tests/                             JS tests (never published)
+tests/tabular/                     Python tests of the tabular ETL
 docs/datasets.md                   candidate open datasets (notes)
 source/                            raw downloads (not committed)
+build/                             local outputs, such as the tabular
+                                   ETL's layers (not committed)
 workplans/                         planned work (workplan)
 ```
 
@@ -98,6 +105,38 @@ lookup that moves it.
 Current output: 762 wards in 22 files, 0.1-3.3 MB each (Flintshire 600 KB,
 about 165 KB gzipped).
 
+## Tabular data
+
+Tables such as the census go through a second ETL, separate from the
+boundaries: `etl/tabular/`, in Python with its standard library only
+(no pip packages), run in `docker/tabular.Dockerfile`.
+
+```bash
+make tabular         # source/census -> report; layers in build/tabular/
+```
+
+`etl/tabular/ingest.py` reads every Nomis download in
+`source/census/<census>/` into two long tables, `ingest.nomis_files`
+(one row per file) and `ingest.nomis_cells` (one row per area and
+category). Then each folder under `etl/tabular/layers/` is a layer of
+plain SQL, one SELECT per file, the file name naming the table: the
+first, `layers/bronze/census_cells.sql`, types the values and makes
+the category labels consistent. `etl/tabular/runner.py` runs the
+layers in SQLite and knows nothing about the census.
+
+Problems in the data never stop the run: they are columns named
+`err_<reason>`, and the report prints every table's row count and how
+many rows each `err_` column marks. Only a broken pipeline (a missing
+table, a cycle, an SQL error) fails `make tabular`. Each layer is also
+saved as `build/tabular/<layer>.sqlite`, replaced on every run, to
+look at with any SQLite tool:
+
+```bash
+sqlite3 build/tabular/bronze.sqlite "SELECT * FROM census_cells LIMIT 5"
+```
+
+Nothing from the tabular ETL is published yet.
+
 ## Adding a group
 
 Add an entry to `etl/definitions/groups.json` with the wards (`W05...`
@@ -121,13 +160,21 @@ network: `tests/helpers/fetch.mjs` stands in for `fetch` with canned
 responses and records each request.
 
 ```bash
-make test            # build docker/test.Dockerfile, run tests/**/*.test.mjs
+make test            # build docker/test.Dockerfile, run tests/**/*.test.mjs;
+                     # then build docker/tabular.Dockerfile, run tests/tabular
 ```
 
 The container gets `site/assets/js` and `tests/` read-only, at the same
 relative paths as in the repository, and runs as the calling user. A run
 that finds no test files fails. Not tested here: the render functions
 that need a DOM, and the Leaflet map in `site/assets/js/render/map.js`.
+
+The tabular ETL's tests are in `tests/tabular/`, written with Python's
+`unittest` and no pip packages. They run after the JS tests, in the
+tabular container, with `etl/tabular` and `tests/tabular` mounted
+read-only. Runner tests build the small layer folders they need in a
+temporary directory; ingest tests read Nomis downloads cut to a few
+areas, in `tests/tabular/fixtures/`, described in its README.
 
 `wp merge` runs `make test` first, through the `pre-merge` hook in
 `workplans/config.toml`, so a workplan whose tests fail cannot merge.

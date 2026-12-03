@@ -1,0 +1,20 @@
+
+"TS066 - Economic activity status"
+"ONS Crown Copyright Reserved [from Nomis on 3 December 2026]"
+"Population :","All usual residents aged 16 years and over"
+"Units      :","Persons"
+"Date       :","2021"
+
+"2022 ward","mnemonic","Total: All usual residents aged 16 years and over","Economically active (excluding full-time students)","Economically active (excluding full-time students):In employment","Economically active (excluding full-time students):In employment:Employee","Economically active (excluding full-time students): In employment: Employee: Part-time"
+
+"Hawarden: Aston","W05001592",3500,1881,1815,1563,381
+"Bedlinog and Trelewis","W05001616",3012,1741,1649,1417,333
+
+
+
+"","In order to protect against disclosure of personal information, records"
+"","have been swapped between different geographic areas and counts perturbed"
+"","by small amounts. Small counts at the lowest geographies will be most"
+"","affected."
+"",""
+

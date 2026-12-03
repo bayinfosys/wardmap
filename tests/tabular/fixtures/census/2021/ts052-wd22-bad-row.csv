@@ -1,0 +1,21 @@
+
+"TS052 - Occupancy rating for bedrooms"
+"ONS Crown Copyright Reserved [from Nomis on 3 December 2026]"
+"Population :","All households"
+"Units      :","Households"
+"Date       :","2021"
+
+"2022 ward","mnemonic","Total: All households","Occupancy rating of bedrooms: +2 or more","Occupancy rating of bedrooms: +1","Occupancy rating of bedrooms: 0","Occupancy rating of bedrooms: -1","Occupancy rating of bedrooms: -2 or less"
+
+"Hawarden: Aston","W05001592",1813,919,600,275,18,1
+"Bedlinog and Trelewis","W05001616",1596,707,569,280
+"Burn Valley","E05013038",3345,1383,1100,798,59,5
+
+
+
+"","In order to protect against disclosure of personal information, records"
+"","have been swapped between different geographic areas and counts perturbed"
+"","by small amounts. Small counts at the lowest geographies will be most"
+"","affected."
+"",""
+

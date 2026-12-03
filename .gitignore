@@ -1,6 +1,10 @@
 # Raw downloads are large; only the processed output under data/ is committed.
 source/*/*.json
 source/*/*.zip
+source/census/
+
+# Local outputs of the tabular ETL (make tabular)
+build/
 etl/node_modules/
 
 # Python tools (workplan)
