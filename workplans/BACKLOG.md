@@ -5,30 +5,6 @@ heading as a slug. Under it, the first paragraph is the goal, `- `
 lines are the tasks in view, and an optional trailer block, such as
 `Depends: <item>`, ends it. The order of the items carries no meaning.
 
-## Container build
-
-`make data` and `make vendor` run in the ETL container on a
-maintainer's machine and reproduce the committed files exactly.
-
-- build docker/etl.Dockerfile and fix what fails; it has not yet been
-  run, only its scripts outside a container
-- `make data` output matches the committed site/assets/data byte for
-  byte, or the differences are explained
-- the container runs as the calling user, so written files are not
-  owned by root
-
-## Pages deployment
-
-wardmap.bayis.co.uk serves site/ from the Pages workflow, with the
-boundary files compressed in transit.
-
-- switch the Pages source from the branch to GitHub Actions, and keep
-  the custom domain
-- check the .json boundary files arrive gzipped; rename or configure
-  if not
-- check the live page against the headless screenshots: real map tiles,
-  live postcodes.io and Nominatim lookups
-
 ## Display boundaries
 
 A light all-Wales ward file draws the whole country at low zoom; the
@@ -195,3 +171,53 @@ distances from 999.5 m up to 1 km, where "1.0 km" is meant.
 
 - round to whole metres before choosing metres or kilometres
 - tests for 999.5 m and 999.9 m in tests/render/result.test.mjs
+
+## Ward details
+
+Clicking a ward shows its name, authority and its figures from every
+loaded dataset, starting with Census 2021 population.
+
+- a click on a ward, as well as a lookup, fills a details section in
+  the panel; values through textContent, with each dataset's source
+  and vintage
+- wards with no value for a measure say so rather than showing zero
+
+Depends: dataset-format, census-population
+
+## Open datasets
+
+The datasets after the census are chosen from docs/datasets.md by
+licence, coverage of Wales and geography, and the choice is recorded
+there.
+
+- for each OGL source: does it cover Wales, at what geography, how
+  often, and from where it downloads
+- a Welsh source for each England-only one, or a note that there is
+  none (StatsWales, the Welsh Housing Conditions Survey, Rent Smart
+  Wales)
+- a shortlist of three to five, each a backlog item of its own
+
+Depends: dataset-format
+
+## Statistical geographies
+
+Boundary layers for the geographies most open data uses: LSOA, MSOA
+and local authority, beside the wards, each with its own vintages.
+
+- the ETL builds each layer per authority as it builds wards, with the
+  same checks
+- a ward-to-LSOA best-fit lookup, so LSOA data can be shown by ward
+  with the fit stated
+- the map and the Find panel name the layer a figure belongs to
+
+## House prices
+
+Land Registry Price Paid data aggregated to wards by year: sales and
+the median price, under OGL with its attribution.
+
+- an ETL step from the Price Paid CSV, placing each sale in a ward by
+  its postcode, through a published postcode-to-ward lookup
+- medians are marked not aggregatable, per the dataset format
+- years with too few sales in a ward are suppressed, not shown
+
+Depends: dataset-format

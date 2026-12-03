@@ -44,6 +44,7 @@ etl/definitions/groups.json        named groups of wards, written by hand
 docker/etl.Dockerfile              the container the ETL runs in
 docker/test.Dockerfile             the container the tests run in
 tests/                             JS tests (never published)
+docs/datasets.md                   candidate open datasets (notes)
 source/                            raw downloads (not committed)
 workplans/                         planned work (workplan)
 ```
