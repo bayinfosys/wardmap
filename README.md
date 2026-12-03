@@ -1,10 +1,91 @@
 # wardmap
 
-A static boundary checker: type a postcode or address (or click the map)
-and see whether it falls inside a named group of electoral wards - first
-up, the Ancient Parish of Hawarden. Runs entirely in the browser and is
+Explore published data about Wales, ward by ward, and share what you
+find. Served at https://wardmap.bayis.co.uk.
+
+wardmap began as a boundary checker for a local charity: type a
+postcode or address (or click the map) and see whether it falls inside
+a named group of electoral wards - first up, the Ancient Parish of
+Hawarden. It is growing into a browser of ward-level data, where that
+check is one feature among several. Runs entirely in the browser and is
 served as plain files by GitHub Pages (or `make serve` for local
-testing). Everything published is under `site/`. No backend, no API keys.
+testing). Everything published is under `site/`. No backend, no API
+keys.
+
+## Goals
+
+- **Wards as the unit.** Every figure is held per electoral ward.
+  Wards are public, familiar and represented: each elects councillors,
+  and people know which one they live in. Finer data (output areas,
+  LSOAs, postcodes) is added up into wards; coarser data (MSOAs, local
+  authorities) stays on its own layer and is never spread across wards.
+- **Any group of wards.** A selection is a set of ward codes, however
+  it was made: a named region such as Hawarden or an authority, wards
+  clicked on the map, or a range picked on a chart. Every selection
+  gets the same treatment: an outline, an inside/outside answer for any
+  address, and totals worked out by each measure's own rule (counts
+  add; rates are recomputed from their added parts; medians are not
+  combined).
+- **Linked views.** Histograms and scatterplots of any measure, linked
+  to the map: pick a range on a chart and its wards light up; pick
+  wards and their spread shows against the rest of Wales.
+- **Share and keep.** The whole view - selection, measures, ranges -
+  fits in a link, for sharing or bookmarking. Selections can be saved
+  in the browser, written only when the user saves one.
+- **Economic topics.** Population and households from the census; what
+  is made in an area (jobs by industry, business floorspace, output,
+  energy generation); what is earned and paid (council tax bands, house
+  prices, income); what is spent; energy used and emissions.
+- **Open data, open pipeline.** Every dataset can be downloaded with
+  its source, licence and method; every input file is listed with
+  where it came from; the ETL that turns one into the other is in this
+  repository and reruns from the raw downloads.
+
+## What it does not do
+
+wardmap presents data; it does not interpret it. There are no
+rankings, no "best" or "worst" areas, no composite indices and no
+commentary. Colour scales run light to dark, never good to bad. What a
+figure is - its source, its date, how it was fitted to wards, and
+whether it counts people where they live or where they work - is shown
+beside it, because that is description, not judgement. Comparisons are
+the user's to make and to share.
+
+## Why
+
+- The charity's question, "is this address inside the parish?",
+  generalises: anyone can ask it, and more, of any group of wards.
+- Official data is published, but scattered across departments,
+  formats and geographies. Gathering it into one shape, per ward, makes
+  it usable by people who are not analysts.
+- It is a worked example of data engineering: the ETL does the heavy
+  work offline, checks refuse bad data instead of publishing it, every
+  published number traces to its source, and the browser does the rest
+  with no server.
+
+## Status
+
+Working now: the inside/outside check for any named group of wards,
+each ward's Census 2021 figures, and colouring the wards by a measure.
+Planned work, as candidate workplans, is in `workplans/BACKLOG.md`.
+
+## Related services
+
+Other public tools cover some of the same ground:
+
+- [ONS Explore Local Statistics](https://www.ons.gov.uk/explore-local-statistics/):
+  indicators for local authorities and larger areas across the UK; its
+  tidy data is published on GitHub
+- [ONS Build a custom area profile](https://www.ons.gov.uk/visualisations/customprofiles/):
+  census and other figures for a drawn area, fitted from LSOAs or
+  output areas
+- [ONS Census maps](https://www.ons.gov.uk/census/maps/): Census 2021
+  topics by output area
+- [DataMapWales](https://datamap.gov.wales): the Welsh Government's
+  catalogue of map layers, and the source of wardmap's boundaries
+
+wardmap differs in working with exact sets of wards, linking its views,
+keeping the whole view in a link, and running with no server.
 
 ## How it works
 

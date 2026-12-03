@@ -221,3 +221,96 @@ the median price, under OGL with its attribution.
 - years with too few sales in a ward are suppressed, not shown
 
 Depends: dataset-format
+
+## Site footer
+
+Every page ends with the same footer: links to About, Data and
+www.bayis.co.uk, the copyright, and the version deployed, linked to
+its commit on GitHub.
+
+- a `<footer>` in each page, filled by one render module, so the links
+  and wording live in one place
+- the pages workflow writes site/version.json while deploying: the
+  output of `git describe --tags --always`, the commit and its date,
+  from a checkout with full history and tags; the file is never
+  committed
+- the footer shows the version as a link to that commit on GitHub;
+  without the file, as under `make serve`, it says "development"
+- "(c) <year> Bay Information Systems"; data licences stay on the
+  Sources page
+
+## About page
+
+about.html says what wardmap is for and how it works, in plain words
+for the public, from the goals in the README.
+
+- the goals, what the site does not do, and who made it
+- what the page stores in the browser and what its analytics record,
+  matching the analytics check
+- the attribution list, kept in step with the README's
+
+Depends: site-footer
+
+## Data sources page
+
+data-sources.html lists every original file the ETL reads from
+source/: what it is, who publishes it, where it downloads from, its
+licence, and when it was downloaded.
+
+- etl/definitions/sources.csv, written by hand: one row per input file,
+  with its path, title, publisher, download page, licence, retrieval
+  date and SHA-256, so anyone can confirm they hold the same download
+- the ETL fails if a file in source/ has no row, a row names a missing
+  file, or a checksum differs
+- the ETL writes the list as data for the page; the page renders it
+  through textContent, linking each download page and licence
+- the Data page links here
+
+Depends: site-footer
+
+## Data page
+
+data.html offers the data behind the map as CSV, JSON and SQLite
+downloads, each described: its tables, columns, types, row counts and
+ranges.
+
+- one long CSV per dataset, with the column names ONS's Explore Local
+  Statistics uses (areacd, areanm, geography, indicator, period,
+  value, unit, status), so tools that read ONS data read it unchanged
+- the dataset JSON files as the map loads them, and one SQLite file of
+  the published (gold) tables, written by the tabular ETL; byte for
+  byte the same on a rerun, or `make check` compares its contents
+- a profile written by the ETL beside them: per table, its rows and
+  columns; per column, its type, nulls, distinct values and, for
+  numbers, the minimum and maximum
+- the page renders the profile and links each file and the Sources
+  page; the files are rebuilt by `make data` and checked by
+  `make check` like the rest of site/assets/data
+
+Depends: site-footer
+
+## Analytics check
+
+What clientlog sends is checked against the principle that analytics
+never record postcodes, addresses or coordinates, and the About page
+says what is recorded.
+
+- clientlog keeps a per-tab session id in sessionStorage and sends the
+  page path and query string with each event, and on a click up to 100
+  characters of the clicked element's text: check that no postcode,
+  address or coordinate can reach the query string, and that a click
+  on the result panel cannot send its text
+- decide whether view state carried in the URL is sent, and keep it
+  out if it is
+- whether the session id needs consent, or falls under an exception
+  with a notice and a way to object, decided and recorded
+
+## Branch rename
+
+The default branch is renamed from main to master, with everything
+that names it.
+
+- rename the branch on GitHub, and in each local clone
+- workplans/config.toml (`parent`), the pages workflow trigger, and the
+  github-pages environment's deployment branch rule
+- the README, the principles and any other document that says main
