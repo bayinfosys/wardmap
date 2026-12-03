@@ -11,9 +11,16 @@ ingest.nomis_cells per area and category. A file that does not fit the
 layout is still recorded: its problems are err_ columns, never
 exceptions. Values stay as the text in the file.
 
+Two more inputs, written by people or by the geometry ETL rather than
+downloaded: ingest_reference() loads the hand-written tables in
+etl/definitions/*.csv into the reference layer, and ingest_register()
+reads every ward's code, name and authority from the committed
+boundary files into ingest.ward_register, without their geometry.
+
 Python standard library only.
 """
 import csv
+import json
 import os
 import re
 
@@ -27,6 +34,7 @@ FILE_COLUMNS = ["file", "census", "table_id", "title", "population", "units",
                 "err_no_title", "err_no_header", "err_bad_rows"]
 CELL_COLUMNS = ["file", "census", "table_id", "geography", "area_name",
                 "area_code", "category", "value"]
+REGISTER_COLUMNS = ["vintage", "code", "name", "la_code"]
 
 
 def _blank(row):
@@ -122,3 +130,57 @@ def ingest_census(conn, root):
     runner.load(conn, "ingest.nomis_files", FILE_COLUMNS, file_rows)
     runner.load(conn, "ingest.nomis_cells", CELL_COLUMNS, cell_rows)
     return file_rows
+
+
+def ingest_reference(conn, folder):
+    """Load every <folder>/*.csv into reference.<name>, hyphens in the
+    file name written as underscores: the header row names the columns,
+    every value is text. A missing folder loads nothing. A row with the
+    wrong number of fields is a broken input, not data: it raises
+    PipelineError naming the file and line. Returns the tables made."""
+    made = []
+    if not os.path.isdir(folder):
+        return made
+    for filename in sorted(os.listdir(folder)):
+        path = os.path.join(folder, filename)
+        if not filename.endswith(".csv") or not os.path.isfile(path):
+            continue
+        with open(path, encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.reader(f))
+        if not rows:
+            raise runner.PipelineError(f"{path}: empty, no header row")
+        header, records = rows[0], []
+        for line, row in enumerate(rows[1:], start=2):
+            if not row or _blank(row):
+                continue
+            if len(row) != len(header):
+                raise runner.PipelineError(
+                    f"{path} line {line}: {len(row)} fields, header has {len(header)}")
+            records.append(row)
+        table = "reference." + filename[:-4].replace("-", "_")
+        runner.load(conn, table, header, records)
+        made.append(table)
+    return made
+
+
+def ingest_register(conn, boundaries):
+    """Load ingest.ward_register (vintage, code, name, la_code) from the
+    ward files listed in <boundaries>/manifest.json, properties only,
+    sorted by vintage and code. With no manifest the table is made empty,
+    so later layers can still refer to it."""
+    rows = []
+    manifest_path = os.path.join(boundaries, "manifest.json")
+    if os.path.isfile(manifest_path):
+        with open(manifest_path, encoding="utf-8") as f:
+            manifest = json.load(f)
+        wards = manifest.get("layers", {}).get("wards", {}).get("vintages", {})
+        for vintage, entry in wards.items():
+            for info in entry.get("authorities", {}).values():
+                with open(os.path.join(boundaries, info["file"]), encoding="utf-8") as f:
+                    features = json.load(f)["features"]
+                for feature in features:
+                    p = feature["properties"]
+                    rows.append([vintage, p["code"], p["name"], p["la_code"]])
+    rows.sort(key=lambda r: (r[0], r[1]))
+    runner.load(conn, "ingest.ward_register", REGISTER_COLUMNS, rows)
+    return rows

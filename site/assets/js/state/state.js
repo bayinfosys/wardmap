@@ -6,5 +6,7 @@ export const appState = {
   group: null,           // entry from data/groups.json
   groupAuthorities: [],  // prepared authorities the group spans
   outline: [],           // group boundary segments, for distance checks
-  displayVintage: null   // the time layer shown on the map
+  displayVintage: null,  // the time layer shown on the map
+  datasets: [],          // dataset files on the group's ward vintage
+  colourBy: ''           // "<dataset index>:<measure id>", or '' for none
 };

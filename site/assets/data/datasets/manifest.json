@@ -1,0 +1,5 @@
+{
+  "datasets": [
+    {"id": "population", "title": "Usual residents", "census": "2021", "vintage": "2022-05", "file": "population/2021/2022-05.json"}
+  ]
+}

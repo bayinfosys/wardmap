@@ -25,7 +25,9 @@ export function createMapView(el, handlers) {
     groupFill: cssVar('--map-group-fill'),
     outline: cssVar('--map-outline'),
     authority: cssVar('--map-authority'),
-    highlight: cssVar('--map-highlight')
+    highlight: cssVar('--map-highlight'),
+    scale: [1, 2, 3, 4, 5].map(i => cssVar('--map-scale-' + i)),
+    noValue: cssVar('--map-no-value')
   };
 
   const map = L.map(el, { zoomSnap: 0.5 }).setView(WALES_CENTRE, 8);
@@ -40,6 +42,22 @@ export function createMapView(el, handlers) {
   const wardLayers = new Map();   // authority code -> L.GeoJSON
   const featureLayers = new Map(); // ward code -> { layer, parent }
   let overview = null, outline = null, pin = null, highlighted = null;
+  let fillOf = null; // code -> colour, 'no-value' or null; null: no colouring
+
+  // A ward's style: coloured while fillOf is set, else the group fill for
+  // a ward in the group.
+  function wardStyle(code, isInGroup) {
+    if (fillOf) {
+      const fill = fillOf(code);
+      if (fill === 'no-value') {
+        return { color: theme.noValue, weight: 1, dashArray: '4 3', fillColor: theme.noValue, fillOpacity: 0.15 };
+      }
+      if (fill) return { color: theme.ward, weight: 0.8, dashArray: null, fillColor: fill, fillOpacity: 0.7 };
+    } else if (isInGroup(code)) {
+      return { color: theme.ward, weight: 1, dashArray: null, fillColor: theme.groupFill, fillOpacity: 0.3 };
+    }
+    return { color: theme.ward, weight: 0.8, dashArray: null, fillColor: theme.ward, fillOpacity: 0.03 };
+  }
 
   function viewBbox() {
     const b = map.getBounds();
@@ -75,13 +93,12 @@ export function createMapView(el, handlers) {
 
     hasWards(authorityCode) { return wardLayers.has(authorityCode); },
 
-    // isInGroup(wardCode) decides the fill; the map knows nothing of groups.
+    // isInGroup(wardCode) decides the fill when no colouring is set; the
+    // map knows nothing of groups.
     showWards(authorityCode, geojson, isInGroup) {
       if (wardLayers.has(authorityCode)) return;
       const parent = L.geoJSON(geojson, {
-        style: f => isInGroup(f.properties.code)
-          ? { color: theme.ward, weight: 1, fillColor: theme.groupFill, fillOpacity: 0.3 }
-          : { color: theme.ward, weight: 0.8, fillColor: theme.ward, fillOpacity: 0.03 },
+        style: f => wardStyle(f.properties.code, isInGroup),
         onEachFeature: function (f, layer) {
           layer.bindTooltip(textNode(f.properties.name), { sticky: true });
           featureLayers.set(f.properties.code, { layer: layer, parent: null });
@@ -91,6 +108,20 @@ export function createMapView(el, handlers) {
       wardLayers.set(authorityCode, parent);
       if (highlighted) applyHighlight();
     },
+
+    // fillOf(code) gives a ward's colour, 'no-value' for a ward with none,
+    // or null for the default style; it applies to every drawn ward and to
+    // wards drawn later. setFill(null) clears the colouring, and the group
+    // fill returns. The group outline is drawn either way.
+    setFill(fn) {
+      fillOf = fn;
+      featureLayers.forEach(entry => entry.parent.resetStyle(entry.layer));
+      if (highlighted) applyHighlight();
+    },
+
+    // The colours setFill expects, read from style.css: scale, lightest
+    // first, and noValue.
+    colours() { return { scale: theme.scale.slice(), noValue: theme.noValue }; },
 
     clearWards() {
       wardLayers.forEach(layer => layer.remove());

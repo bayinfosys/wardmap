@@ -7,7 +7,7 @@ WORKDIR /tools
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
 
-COPY run.sh boundaries.sh manifest.mjs groups.mjs check.mjs vendor.sh ./
+COPY run.sh boundaries.sh manifest.mjs groups.mjs check.mjs csv.mjs vendor.sh ./
 RUN chmod +x run.sh boundaries.sh vendor.sh
 
 ENV PATH=/tools/node_modules/.bin:$PATH

@@ -3,22 +3,30 @@
 import { loadGroups } from './load/groups.js';
 import { appState } from './state/state.js';
 import { loadManifest, loadAuthority, loadOverview } from './load/boundaries.js';
+import { loadDatasetManifest, loadDataset } from './load/datasets.js';
 import { vintageEntry, vintagesOf, authoritiesAt, authoritiesInView, wardAt } from './core/lookup.js';
 import { groupContains, missingWards, groupOutline } from './core/groups.js';
 import { distanceToSegmentsMetres } from './core/geometry.js';
+import { entriesFor, quantileBreaks, classOf, classRanges, scaleIndex } from './core/datasets.js';
 import { locate } from './geocode/index.js';
 import { createMapView } from './render/map.js';
 import { renderResult, renderMessage, renderVintages, formatDistance } from './render/result.js';
+import { renderFigures } from './render/figures.js';
+import { renderColourOptions, renderLegend } from './render/legend.js';
 
 const NEAR_BOUNDARY_M = 50;  // closer than this, ask the user to check the pin
 const WARDS_MIN_ZOOM = 11;   // below this only the group and authority outlines draw
 const SEARCH_ZOOM = 16;
 
 const resultEl = document.getElementById('result');
+const figuresEl = document.getElementById('figures');
 const form = document.getElementById('searchForm');
 const queryInput = document.getElementById('query');
 const vintageSelect = document.getElementById('vintage');
 const vintageRow = document.getElementById('vintageRow');
+const colourSelect = document.getElementById('colourBy');
+const colourRow = document.getElementById('colourRow');
+const legendEl = document.getElementById('legend');
 
 // clientlog, as on the other bayis sites. Only the kind of lookup and the
 // outcome are sent - never the postcode, address or coordinates.
@@ -60,6 +68,41 @@ async function drawTimeLayer() {
   const entry = vintageEntry(appState.manifest, 'wards', appState.displayVintage);
   await Promise.all(appState.group.authorities.filter(code => entry.authorities[code]).map(drawAuthority));
   if (view.zoom() >= WARDS_MIN_ZOOM) drawWardsInView(view.viewBbox());
+}
+
+// ---- colouring by a measure ----
+
+// Breaks are found once per choice, across every ward in the dataset, so
+// a colour means the same wherever the map is panned.
+function applyColouring() {
+  if (!appState.colourBy) {
+    view.setFill(null);
+    renderLegend(legendEl, null);
+    return;
+  }
+  const sep = appState.colourBy.indexOf(':');
+  const dataset = appState.datasets[+appState.colourBy.slice(0, sep)];
+  const measure = dataset.measures.find(m => m.id === appState.colourBy.slice(sep + 1));
+  const values = dataset.values[measure.id];
+  const colours = view.colours();
+  const breaks = quantileBreaks(values, colours.scale.length);
+  const colourOf = c => colours.scale[scaleIndex(c, breaks.length, colours.scale.length)];
+  const index = new Map(dataset.codes.map((code, i) => [code, i]));
+
+  view.setFill(function (code) {
+    // Codes only match on the boundaries the dataset was built on.
+    if (appState.displayVintage !== dataset.vintage) return null;
+    const i = index.get(code);
+    const c = i === undefined ? null : classOf(breaks, values[i]);
+    return c === null ? 'no-value' : colourOf(c);
+  });
+  renderLegend(legendEl, {
+    label: measure.label,
+    unit: measure.unit,
+    source: dataset.source + '. ' + dataset.licence + '.',
+    wards: values.filter(v => v !== null).length,
+    classes: classRanges(values, breaks).map((r, c) => ({ colour: colourOf(c), min: r.min, max: r.max }))
+  });
 }
 
 // ---- the check ----
@@ -104,17 +147,20 @@ async function checkLocation(loc) {
     distanceM: distanceM,
     notes: notes
   });
+  renderFigures(figuresEl, appState.datasets, found.ward ? found.ward.code : null);
   logEvent('wardmap_check', { source: loc.source, inside: inside, near_boundary: distanceM < NEAR_BOUNDARY_M });
 }
 
 function showError(err) {
   console.error(err);
   renderMessage(resultEl, err.message || String(err), 'error');
+  renderFigures(figuresEl, [], null);
 }
 
 form.addEventListener('submit', async function (e) {
   e.preventDefault();
   renderMessage(resultEl, 'Looking up...', 'busy');
+  renderFigures(figuresEl, [], null);
   try {
     const loc = await locate(queryInput.value);
     view.focus(loc.lat, loc.lng, SEARCH_ZOOM);
@@ -122,6 +168,11 @@ form.addEventListener('submit', async function (e) {
   } catch (err) {
     showError(err);
   }
+});
+
+colourSelect.addEventListener('change', function () {
+  appState.colourBy = colourSelect.value;
+  applyColouring();
 });
 
 vintageSelect.addEventListener('change', function () {
@@ -147,6 +198,11 @@ async function init() {
   const entry = vintageEntry(appState.manifest, g.layer, g.vintage);
   document.getElementById('sourceNote').textContent = 'Boundaries: ' + entry.source;
   renderVintages(vintageSelect, vintageRow, vintagesOf(appState.manifest, g.layer), g.vintage);
+
+  // Wards are found in the group's vintage, so only datasets built on it.
+  const datasets = entriesFor(await loadDatasetManifest(), g.vintage);
+  appState.datasets = await Promise.all(datasets.map(loadDataset));
+  renderColourOptions(colourSelect, colourRow, appState.datasets);
 
   appState.groupAuthorities = await Promise.all(g.authorities.map(code => loadAuthority(appState.manifest, g.layer, g.vintage, code)));
   const missing = missingWards(g, appState.groupAuthorities);

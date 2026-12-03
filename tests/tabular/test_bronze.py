@@ -16,6 +16,15 @@ import runner
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "fixtures", "census")
 BRONZE = os.path.join(run.LAYERS_ROOT, "bronze")
+# Copies of the two definitions silver needs, and no boundaries: these
+# tests are about bronze, and must not depend on the folder they are run
+# from, nor on etl/definitions, which the test container does not mount.
+DEFINITIONS = os.path.join(HERE, "fixtures", "definitions")
+NOWHERE = os.path.join(HERE, "fixtures", "no-such-folder")
+
+
+def build():
+    return run.build(ROOT, definitions=DEFINITIONS, boundaries=NOWHERE)
 
 
 def bronze_over(cells):
@@ -30,7 +39,7 @@ def bronze_over(cells):
 class BronzeOverFixturesTest(unittest.TestCase):
 
     def setUp(self):
-        self.conn = run.build(ROOT)
+        self.conn = build()
 
     def test_one_row_per_ingested_cell(self):
         counts = {e["table"]: e["rows"] for e in runner.report(self.conn)}
@@ -86,7 +95,7 @@ class RunTest(unittest.TestCase):
     def run_main(self, *argv):
         out, err = io.StringIO(), io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):
-            code = run.main(list(argv))
+            code = run.main(list(argv) + ["--definitions", DEFINITIONS, "--boundaries", NOWHERE])
         return code, out.getvalue(), err.getvalue()
 
     def test_report_is_printed(self):
@@ -100,13 +109,14 @@ class RunTest(unittest.TestCase):
             for _ in range(2):
                 code, out, _ = self.run_main("--source", ROOT, "--out", tmp)
                 self.assertEqual(code, 0)
-            self.assertEqual(sorted(os.listdir(tmp)), ["bronze.sqlite", "ingest.sqlite"])
+            self.assertEqual(sorted(os.listdir(tmp)), [
+                "bronze.sqlite", "gold.sqlite", "ingest.sqlite", "reference.sqlite", "silver.sqlite"])
             db = sqlite3.connect(os.path.join(tmp, "bronze.sqlite"))
             try:
                 saved = db.execute("SELECT COUNT(*) FROM census_cells").fetchone()[0]
             finally:
                 db.close()
-        cells = run.build(ROOT).execute("SELECT COUNT(*) FROM ingest.nomis_cells").fetchone()[0]
+        cells = build().execute("SELECT COUNT(*) FROM ingest.nomis_cells").fetchone()[0]
         self.assertEqual(saved, cells)
 
     def test_pipeline_error_exits_non_zero(self):

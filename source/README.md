@@ -13,7 +13,11 @@ source/2022-05/local-authorities.json    Local Authorities (Wales)
 - https://datamap.gov.wales (search "local authorities")
 
 Then run `make data VINTAGE=2022-05`. The build checks every ward against
-its authority and refuses to write anything if they disagree.
+its authority and refuses to write anything if they disagree. Ward codes
+that differ from the ONS codes are recoded from
+`etl/definitions/ward-mappings.csv` (see the README, Building the data);
+a new vintage needs its own `datamapwales-<vintage>` rows if its codes
+differ too.
 
 Both datasets are Open Government Licence v3.0 and contain OS data
 (c) Crown copyright and database right.

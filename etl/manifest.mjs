@@ -1,16 +1,21 @@
 // Splits the processed all-Wales ward layer into one file per local
 // authority, checks it, and records the result in manifest.json.
 //
-//   node manifest.mjs <wards.json> <out dir> <vintage> <authorities.json>
+//   node manifest.mjs <wards.json> <out dir> <vintage> <authorities.json> <ward-mappings.csv>
 //
 // The manifest is merged, not overwritten: building a second vintage adds
 // an entry alongside the first. This is what the time layers hang off.
+//
+// Before the checks, ward codes are recoded from the mappings file: the
+// rows whose mapping is datamapwales-<vintage> turn a DataMapWales code
+// into the ONS code the census and other datasets use.
 import fs from 'node:fs';
 import path from 'node:path';
+import { readCsv } from './csv.mjs';
 
-const [wardsPath, outDir, vintage, authoritiesPath] = process.argv.slice(2);
-if (!wardsPath || !outDir || !authoritiesPath || !/^\d{4}-\d{2}$/.test(vintage || '')) {
-  console.error('usage: manifest.mjs <wards.json> <out dir> <YYYY-MM> <authorities.json>');
+const [wardsPath, outDir, vintage, authoritiesPath, mappingsPath] = process.argv.slice(2);
+if (!wardsPath || !outDir || !authoritiesPath || !mappingsPath || !/^\d{4}-\d{2}$/.test(vintage || '')) {
+  console.error('usage: manifest.mjs <wards.json> <out dir> <YYYY-MM> <authorities.json> <ward-mappings.csv>');
   process.exit(2);
 }
 
@@ -34,6 +39,29 @@ for (const f of authorityFeatures) {
   authorityByName.set(normalise(f.properties.name), f.properties.code);
   authorityName.set(f.properties.code, f.properties.name);
 }
+
+// ---- recode: DataMapWales codes to ONS codes ----
+
+// A row whose code is not in the data, or whose name is not the ward's
+// name, is a problem: the mapping no longer says what it was written for.
+const mappingId = 'datamapwales-' + vintage;
+const mappings = readCsv(mappingsPath);
+for (const column of ['mapping', 'from_code', 'to_code', 'name']) {
+  if (!mappings.columns.includes(column)) problems.push(mappingsPath + ': no ' + column + ' column');
+}
+const byCode = new Map(wards.features.map(f => [f.properties.code, f.properties]));
+let recoded = 0;
+for (const row of mappings.records.filter(r => r.mapping === mappingId)) {
+  const p = byCode.get(row.from_code);
+  if (!p) { problems.push(mappingId + ': ' + row.from_code + ' (' + row.name + ') is not in the data'); continue; }
+  if (p.name !== row.name) {
+    problems.push(mappingId + ': ' + row.from_code + ' is "' + p.name + '" in the data, "' + row.name + '" in the mapping');
+    continue;
+  }
+  p.code = row.to_code;
+  recoded++;
+}
+console.log(mappingId + ': ' + recoded + ' ward code(s) recoded');
 
 // ---- checks ----
 

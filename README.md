@@ -18,6 +18,26 @@ testing). Everything published is under `site/`. No backend, no API keys.
 3. **Decide** - the ward is inside if the group lists it. The distance to
    the group's outer boundary is shown, with a warning under 50 m, because a
    postcode is a centre point and may not be the house.
+4. **Figures** - under the result, the ward's figures from every dataset
+   in `site/assets/data/datasets/manifest.json` built on the group's ward
+   vintage (Census 2021 usual residents, for now), each with its source,
+   licence and census day. A ward with no figure says "no value", never
+   zero. The datasets are loaded once, at start-up; a point outside Wales
+   shows no figures.
+5. **Colour** - "Colour wards by" colours the drawn wards by one measure,
+   in five classes, with a legend of the ranges, unit and source. The
+   breaks are quantiles across every ward in the dataset, not only those
+   on screen: the wards' values are sorted and cut into five classes of
+   about the same number of wards, each class ending at a value from the
+   data, so a colour means the same wherever the map is panned. Tied
+   values, such as the many wards with no one in a communal
+   establishment, give fewer classes rather than empty ones. A ward with
+   no value has a dashed edge and no colour. The colours are the
+   `--map-scale-1` to `--map-scale-5` and `--map-no-value` properties in
+   `site/assets/style.css`, light to dark, and stay in order in greyscale.
+   While a measure is chosen it replaces the group's fill; the group's
+   outline stays. Wards are drawn from zoom 11, or within the group's
+   authorities.
 
 ## Layout
 
@@ -37,10 +57,14 @@ site/assets/js/state/state.js      the only mutable state
 site/assets/vendor/leaflet/        pinned Leaflet 1.9.4 ES module build
 site/assets/data/groups.json       checked copy of the groups (ETL)
 site/assets/data/boundaries/       built boundary files (committed)
+site/assets/data/datasets/         built datasets, one JSON file per
+                                   dataset, census and ward vintage,
+                                   with a manifest (committed)
 etl/                               the ETL: boundary pipeline, manifest,
                                    group check, Leaflet copy; pinned
                                    npm tools
 etl/definitions/groups.json        named groups of wards, written by hand
+etl/definitions/ward-mappings.csv  ward codes recoded to ONS codes, by hand
 etl/tabular/                       the tabular ETL: layers of SQL in
                                    SQLite, Python standard library only
 docker/etl.Dockerfile              the container the ETL runs in
@@ -77,7 +101,8 @@ Everything that needs npm runs in the ETL container (`etl/`, built from
 
 ```bash
 make etl-image       # build the ETL container (data and vendor do this)
-make data            # source/2022-05 -> site/assets/data/boundaries
+make data            # source/2022-05 -> site/assets/data/boundaries,
+                     # then source/census -> site/assets/data/datasets
 make vendor          # refresh site/assets/vendor/leaflet (pinned)
 make serve           # site/ on http://localhost:8000
 ```
@@ -87,11 +112,23 @@ The ETL reprojects from British National Grid to WGS84, simplifies at a
 by authority and checks every ward's authority two ways. It writes nothing
 if a check fails.
 
+Ward codes are ONS codes, the ones the census and most other datasets
+use. Where the boundary source carries a different code for a ward, a
+row in `etl/definitions/ward-mappings.csv` recodes it during the build:
+`mapping` is `datamapwales-<vintage>`, then `from_code` (the source's
+code), `to_code` (the ONS code), `name` (the ward's name in the source,
+which must match) and `evidence`. For May 2022 it recodes the 11
+Merthyr Tydfil wards, new under the 2021 electoral arrangements order,
+and Sirhowy. A row whose code is not in the data, or whose name does
+not match, stops the build; to fix a newly found mismatch, add a row
+and run `make data`.
+
 The last step, `etl/check.mjs`, reads back what the page will read and
 checks it: ward counts and file sizes against the manifest, every ward
 code once, closed rings, every coordinate inside Wales (a missed
 reprojection or swapped axes fails here), and the authorities overview
-against the manifest. It also resolves the points in
+against the manifest, and that no code the mappings file recodes is left
+in the files. It also resolves the points in
 `etl/definitions/landmarks.json` to wards with the page's own lookup
 code (`site/assets/js/core`), and fails if any lands somewhere else. It
 prints a short report with an example record; any failure fails `make
@@ -101,6 +138,11 @@ A landmark pins today's answer, not surveyed truth: add one with a
 point, the ward code and name it resolves to now (or `null` for outside
 Wales), and the check will flag any later change in the data or the
 lookup that moves it.
+
+`make data` then runs the tabular ETL (`make tabular`, below), which
+reads the ward register from the files just written and writes the
+datasets to `site/assets/data/datasets/`. Commit them with the
+boundary files.
 
 Current output: 762 wards in 22 files, 0.1-3.3 MB each (Flintshire 600 KB,
 about 165 KB gzipped).
@@ -112,22 +154,56 @@ boundaries: `etl/tabular/`, in Python with its standard library only
 (no pip packages), run in `docker/tabular.Dockerfile`.
 
 ```bash
-make tabular         # source/census -> report; layers in build/tabular/
+make tabular         # source/census -> report; layers in build/tabular/;
+                     # datasets in site/assets/data/datasets/
 ```
 
 `etl/tabular/ingest.py` reads every Nomis download in
 `source/census/<census>/` into two long tables, `ingest.nomis_files`
 (one row per file) and `ingest.nomis_cells` (one row per area and
-category). Then each folder under `etl/tabular/layers/` is a layer of
-plain SQL, one SELECT per file, the file name naming the table: the
-first, `layers/bronze/census_cells.sql`, types the values and makes
-the category labels consistent. `etl/tabular/runner.py` runs the
-layers in SQLite and knows nothing about the census.
+category). Two more inputs are loaded before any SQL:
+
+- the reference layer: every hand-written table
+  `etl/definitions/<name>.csv` becomes `reference.<name>`, with hyphens
+  as underscores (`census-measures.csv` is `reference.census_measures`),
+  its header naming the columns and every value text. `datasets.csv`
+  lists each dataset to publish (its census table, ward vintage, title,
+  source, licence and census day); `census-measures.csv` names the
+  measures each dataset's census categories add up to, with a label,
+  unit and role (`total`, `part` or `exclude`); `ward-mappings.csv` is
+  the boundary build's recode table
+- the ward register: `ingest.ward_register` (vintage, code, name,
+  la_code) for every ward in the committed boundary files, read from
+  their properties without the geometry
+
+Then each folder under `etl/tabular/layers/` is a layer of plain SQL,
+one SELECT per file, the file name naming the table, run in the order
+bronze, silver, gold; a layer with no folder stays empty.
+`etl/tabular/runner.py` runs the layers in SQLite and knows nothing
+about the census. The census tables are:
+
+- `bronze.census_cells`: every ingested cell, its value typed and its
+  category label made consistent
+- `silver.census_cells`: the 2022 ward cells of the census tables in
+  `datasets.csv`, Welsh wards only (`W05`), each with the measure and
+  role its category has in `census-measures.csv`; marked
+  `err_unknown_category` (no measure for the category),
+  `err_duplicate` (the same ward and category in more than one file),
+  `err_not_in_register` (a ward not in the boundary files) and
+  `err_value` (not a whole number, or negative)
+- `silver.measure_values`: one value per dataset, ward and measure,
+  the sum of its categories, from the rows with no `err_` mark and
+  not `exclude`
+- `gold.dataset_values`: one row for every ward in the register, in
+  the dataset's vintage, and every measure, with the value or null;
+  marked `err_missing` where there is no value. This is what is
+  published
 
 Problems in the data never stop the run: they are columns named
 `err_<reason>`, and the report prints every table's row count and how
 many rows each `err_` column marks. Only a broken pipeline (a missing
-table, a cycle, an SQL error) fails `make tabular`. Each layer is also
+table, a cycle, an SQL error, a malformed hand-written table) fails
+`make tabular`. Each layer is also
 saved as `build/tabular/<layer>.sqlite`, replaced on every run, to
 look at with any SQLite tool:
 
@@ -135,7 +211,30 @@ look at with any SQLite tool:
 sqlite3 build/tabular/bronze.sqlite "SELECT * FROM census_cells LIMIT 5"
 ```
 
-Nothing from the tabular ETL is published yet.
+`etl/tabular/export.py` then writes each dataset in `datasets.csv`
+from `gold.dataset_values` to
+`site/assets/data/datasets/<dataset>/<census>/<vintage>.json`, and
+lists them in `site/assets/data/datasets/manifest.json` (id, title,
+census, vintage, file). A dataset file holds:
+
+```text
+id, title, source, licence,   from datasets.csv
+census_day, vintage
+measures                      id, label, unit and aggregation ("sum"),
+                              in census-measures.csv order
+codes                         every register ward of the vintage, sorted
+values                        one array per measure id, in codes order;
+                              null where gold has no value, never zero
+wards                         expected (the register) and with_values
+                              (wards with a value for every measure)
+```
+
+The JSON is ASCII, each array on one line, so a rerun on the same
+inputs writes the same bytes and a change shows as a small diff. A
+dataset with no value for any ward, as when `source/census/` is
+missing, is refused: `make tabular` fails and writes nothing, rather
+than replace the published figures with nulls. The container mounts
+only `build/` and `site/assets/data/datasets/` writable.
 
 ## Adding a group
 
@@ -176,8 +275,31 @@ read-only. Runner tests build the small layer folders they need in a
 temporary directory; ingest tests read Nomis downloads cut to a few
 areas, in `tests/tabular/fixtures/`, described in its README.
 
-`wp merge` runs `make test` first, through the `pre-merge` hook in
-`workplans/config.toml`, so a workplan whose tests fail cannot merge.
+`make check` runs `make data`, then `make test`, then fails if
+anything under `site/assets/data` differs from the git index: the data
+rebuilt by the code under test must be what is staged or committed.
+A change to the data is reviewed and staged with `git add`, then
+`make check` again.
+
+workplan runs `make check` through two hooks in
+`workplans/config.toml`: `post-patch-apply`, so `wp patch apply` fails
+before `wp patch accept` when a patch breaks the data or the tests,
+and `pre-merge`, so a workplan that fails cannot merge. A hook's
+output is shown only when it fails; run `make check` by hand to read
+the reports.
+
+```bash
+wp patch add <n> reply.md && wp patch show <n>
+wp patch apply <n>       # runs make check
+wp patch accept <n>      # commits the patch and anything staged
+```
+
+When `make check` fails on the tests or the data build, `wp patch
+reject <n>` takes the patch back out. When it fails only because the
+data changed, as it does for a patch that changes the data on purpose,
+read `git diff -- site/assets/data`, `git add` it, run `make check`,
+then accept. `make check` needs the raw downloads in `source/`
+(`source/README.md`).
 
 ## Planning work
 
@@ -206,6 +328,8 @@ domain alongside the site.
 - Ward and authority boundaries: Welsh Government, DataMapWales. Open
   Government Licence v3.0. Contains OS data (c) Crown copyright and
   database right.
+- Census 2021 figures: Source: Office for National Statistics licensed
+  under the Open Government Licence v3.0, via Nomis.
 - Map tiles: (c) OpenStreetMap contributors.
 - Leaflet: BSD-2-Clause, see `site/assets/vendor/leaflet/LICENSE`.
 

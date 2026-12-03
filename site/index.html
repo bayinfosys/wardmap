@@ -39,6 +39,14 @@
 
     <div id="result" aria-live="polite"></div>
 
+    <div id="figures" aria-live="polite"></div>
+
+    <div id="colourRow" class="colour-row" hidden>
+      <label for="colourBy" class="form-label">Colour wards by</label>
+      <select id="colourBy" class="form-select form-select-sm"></select>
+      <div id="legend" aria-live="polite"></div>
+    </div>
+
     <div id="vintageRow" class="vintage-row" hidden>
       <label for="vintage" class="form-label">Show boundaries as at</label>
       <select id="vintage" class="form-select form-select-sm"></select>
@@ -65,6 +73,23 @@
 
 <template id="tpl-message">
   <div class="result"><p class="result__text"></p></div>
+</template>
+
+<template id="tpl-legend">
+  <div class="legend">
+    <div class="legend__title"></div>
+    <ul class="legend__classes"></ul>
+    <p class="legend__note"></p>
+    <p class="legend__source"></p>
+  </div>
+</template>
+
+<template id="tpl-figures">
+  <section class="figures">
+    <h2 class="figures__title"></h2>
+    <dl class="figures__list"></dl>
+    <p class="figures__source"></p>
+  </section>
 </template>
 
 <script type="module" src="assets/js/main.js"></script>

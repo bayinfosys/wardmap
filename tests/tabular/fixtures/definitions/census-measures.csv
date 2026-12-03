@@ -1,0 +1,4 @@
+dataset,category,measure,label,unit,role
+population,Total: All usual residents,residents,Usual residents,people,total
+population,Lives in a household,in_households,Living in households,people,part
+population,Lives in a communal establishment,in_communal,Living in communal establishments,people,part

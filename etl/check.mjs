@@ -1,10 +1,10 @@
 // Reads back what the ETL wrote, checks it, and prints a short report.
 // The last step of `make data`.
 //
-//   node check.mjs [data dir] [landmarks]
+//   node check.mjs [data dir] [landmarks] [ward mappings]
 //
-// Defaults are site/assets/data and etl/definitions/landmarks.json, run
-// from the repository root. Only what the page reads is read: the
+// Defaults are site/assets/data, etl/definitions/landmarks.json and
+// etl/definitions/ward-mappings.csv, run from the repository root. Only what the page reads is read: the
 // manifest and the files it names. Landmarks are resolved with the
 // page's own lookup code from site/assets/js/core, not a copy. Every
 // check runs; any failure is listed at the end and the exit code is
@@ -12,9 +12,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { readCsv } from './csv.mjs';
 
 const dataDir = process.argv[2] || 'site/assets/data';
 const landmarksPath = process.argv[3] || 'etl/definitions/landmarks.json';
+const mappingsPath = process.argv[4] || 'etl/definitions/ward-mappings.csv';
 const boundariesDir = path.join(dataDir, 'boundaries');
 const coreDir = path.resolve('site/assets/js/core');
 const { vintageEntry, authoritiesAt, wardAt } = await import(pathToFileURL(path.join(coreDir, 'lookup.js')));
@@ -68,6 +70,8 @@ const contains = (outer, inner) =>
 const manifest = readJson(path.join(boundariesDir, 'manifest.json'));
 const groupsFile = path.join(dataDir, 'groups.json');
 const groups = fs.existsSync(groupsFile) ? readJson(groupsFile) : null;
+// A code the mappings file recodes must never reach the files.
+const recodedFrom = new Map(readCsv(mappingsPath).records.map(r => [r.from_code, r.to_code]));
 const exampleCode = groups && groups.groups[groups.default] ? groups.groups[groups.default].wards[0].code : null;
 const report = [];
 
@@ -92,6 +96,7 @@ for (const [vintage, entry] of Object.entries(manifest.layers.wards.vintages).so
       const p = f.properties || {};
       const id = where + ' ' + (p.code || '?') + ' ' + (p.name || '');
       if (!WARD_CODE.test(p.code || '')) fail(id + ': not a ward code');
+      if (recodedFrom.has(p.code)) fail(id + ': should have been recoded to ' + recodedFrom.get(p.code));
       if (seen.has(p.code)) fail(id + ': also in ' + seen.get(p.code));
       seen.set(p.code, laCode);
       if (p.la_code !== laCode) fail(id + ': la_code is ' + p.la_code);
@@ -132,6 +137,8 @@ for (const [vintage, entry] of Object.entries(manifest.layers.wards.vintages).so
       fmt(example.positions) + ' positions, bbox ' + round(example.bbox));
   }
 }
+
+report.push('ward mappings: ' + recodedFrom.size + ' code(s) recoded by ' + mappingsPath);
 
 // ---- landmarks: known points through the page's lookup ----
 

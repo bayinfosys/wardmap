@@ -55,4 +55,6 @@ mapshaper -i "$WARDS_IN" \
   -o "$TMP/wards.json" format=geojson precision=0.000001
 
 echo "== split by authority, check, write manifest"
-node "$TOOLS/manifest.mjs" "$TMP/wards.json" "$OUT" "$VINTAGE" "$OUT/authorities/$VINTAGE/wales.json"
+# Ward codes are recoded to ONS codes from the hand-written mappings file.
+node "$TOOLS/manifest.mjs" "$TMP/wards.json" "$OUT" "$VINTAGE" "$OUT/authorities/$VINTAGE/wales.json" \
+  etl/definitions/ward-mappings.csv

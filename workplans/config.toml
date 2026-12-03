@@ -34,6 +34,7 @@ command = []           # argv for command; "{prompt}" is replaced, else stdin
 # post-<command> runs after it. Shell commands, from the repository
 # root, given WP_HOOK, WP_COMMAND, WP_BRANCH, WP_WORKPLAN, WP_TASK,
 # WP_COMMIT and WP_TAG; see the README, Hooks.
-pre-merge = "make test"         # the tests, on the workplan branch
+post-patch-apply = "make check"  # data and tests, before patch accept
+pre-merge = "make check"         # the same, on the workplan branch
 # pre-release = "make test"     # the tests, on the parent branch
 # post-merge = "echo merged $WP_WORKPLAN"

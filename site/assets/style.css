@@ -9,6 +9,16 @@
   --map-outline: #1f4d31;
   --map-authority: #333;
   --map-highlight: #c77d00;
+  /* Colouring by a measure: a sequential scale, lightest to darkest,
+     whose lightness stays in order in greyscale and for the common colour
+     blindnesses (ColorBrewer YlGnBu). Wards with no value are drawn with
+     a dashed edge in --map-no-value and a faint fill. */
+  --map-scale-1: #ffffcc;
+  --map-scale-2: #a1dab4;
+  --map-scale-3: #41b6c4;
+  --map-scale-4: #2c7fb8;
+  --map-scale-5: #253494;
+  --map-no-value: #444444;
 }
 
 html, body { height: 100%; }
@@ -83,6 +93,58 @@ body { display: flex; flex-direction: column; }
   font-size: 0.85rem;
 }
 .result__notes li + li { margin-top: 0.3rem; }
+
+/* ---- a ward's figures, under the result ---- */
+
+.figures { margin-top: 1rem; }
+
+.figures__title {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 0.4rem;
+}
+
+.figures__list {
+  display: grid;
+  grid-template-columns: 1fr max-content;
+  gap: 0.2rem 0.8rem;
+  font-size: 0.9rem;
+  margin: 0;
+}
+.figures__list dt { font-weight: normal; color: #777; }
+.figures__list dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.figures__list dd.figures__none { color: #888; font-style: italic; }
+
+.figures__source {
+  margin: 0.4rem 0 0;
+  font-size: 0.75rem;
+  color: #888;
+}
+
+/* ---- colour wards by a measure, and its legend ---- */
+
+.colour-row { margin-top: 1.25rem; }
+
+.legend { margin-top: 0.6rem; font-size: 0.85rem; }
+.legend__title { font-weight: 600; margin-bottom: 0.3rem; }
+.legend__classes { list-style: none; margin: 0; padding: 0; }
+.legend__classes li { display: flex; align-items: center; gap: 0.5rem; margin: 0.15rem 0; font-variant-numeric: tabular-nums; }
+.legend__swatch {
+  flex: none;
+  width: 1.4rem;
+  height: 0.9rem;
+  border: 1px solid #999;
+}
+.legend__swatch--none {
+  border: 1px dashed var(--map-no-value);
+  background: transparent;
+}
+.legend__note,
+.legend__source {
+  margin: 0.4rem 0 0;
+  font-size: 0.75rem;
+  color: #888;
+}
 
 /* ---- footer bits ---- */
 

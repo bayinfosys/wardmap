@@ -28,5 +28,11 @@ are the sums of the wards in the 2022 ward download, not the published
 authority figures. Replace it with a cut of a real local authority
 download when one is in `source/`.
 
+`definitions/` holds copies of `etl/definitions/datasets.csv` and
+`census-measures.csv`, which the silver layer needs when the bronze
+tests run the whole build. The test container mounts only
+`etl/tabular` and `tests/tabular`, so the tests cannot read
+`etl/definitions` itself.
+
 Census data: Office for National Statistics, Open Government Licence
 v3.0.
