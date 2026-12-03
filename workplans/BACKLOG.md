@@ -224,9 +224,9 @@ Depends: dataset-format
 
 ## Site footer
 
-Every page ends with the same footer: links to About, Data and
-www.bayis.co.uk, the copyright, and the version deployed, linked to
-its commit on GitHub.
+Every page ends with the same footer: links to About, Data, Sources
+and www.bayis.co.uk, the copyright, and the version deployed, linked
+to its commit on GitHub.
 
 - a `<footer>` in each page, filled by one render module, so the links
   and wording live in one place
@@ -264,7 +264,8 @@ licence, and when it was downloaded.
   file, or a checksum differs
 - the ETL writes the list as data for the page; the page renders it
   through textContent, linking each download page and licence
-- the Data page links here
+- the footer and the Data page link here; Sources lists providers
+  and licences, Data describes the content
 
 Depends: site-footer
 
