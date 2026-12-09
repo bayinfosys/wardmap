@@ -10,9 +10,10 @@ import { distanceToSegmentsMetres, bboxUnion } from './core/geometry.js';
 import { entriesFor, quantileBreaks, classOf, classRanges, scaleIndex } from './core/datasets.js';
 import { locate } from './geocode/index.js';
 import { createMapView } from './render/map.js';
-import { renderResult, renderMessage, renderVintages, formatDistance } from './render/result.js';
+import { renderWard, renderVerdict, renderMessage, renderVintages, formatDistance } from './render/result.js';
 import { renderFigures } from './render/figures.js';
-import { renderGroupOptions } from './render/groups.js';
+import { renderGroupOptions, renderGroupDetails } from './render/groups.js';
+import { showColumn, showSection } from './render/panel.js';
 import { renderColourOptions, renderLegend } from './render/legend.js';
 import { logEvent } from './analytics.js';
 import { loadVersion } from './load/version.js';
@@ -23,7 +24,8 @@ const NEAR_BOUNDARY_M = 50;  // closer than this, ask the user to check the pin
 const WARDS_MIN_ZOOM = 11;   // below this only the group and authority outlines draw
 const SEARCH_ZOOM = 16;
 
-const resultEl = document.getElementById('result');
+const wardEl = document.getElementById('ward');
+const verdictEl = document.getElementById('verdict');
 const figuresEl = document.getElementById('figures');
 const form = document.getElementById('searchForm');
 const queryInput = document.getElementById('query');
@@ -31,8 +33,9 @@ const vintageSelect = document.getElementById('vintage');
 const vintageRow = document.getElementById('vintageRow');
 const colourSelect = document.getElementById('colourBy');
 const colourRow = document.getElementById('colourRow');
-const legendEl = document.getElementById('legend');
 const groupSelect = document.getElementById('group');
+const groupDetailsEl = document.getElementById('groupDetails');
+const appEl = document.getElementById('app');
 
 const view = createMapView(document.getElementById('map'), {
   onPick: function (lat, lng, how) { checkLocation({ lat: lat, lng: lng, source: how, label: '', serviceWardCode: null }); },
@@ -41,6 +44,7 @@ const view = createMapView(document.getElementById('map'), {
     if (zoom >= WARDS_MIN_ZOOM) drawWardsInView(bbox);
   }
 });
+const legendEl = view.legendElement();
 
 // The ward vintage lookups and datasets use: the group's, or the newest
 // when no group is chosen.
@@ -133,42 +137,50 @@ async function checkLocation(loc) {
   const distanceM = g ? distanceToSegmentsMetres(loc.lng, loc.lat, appState.outline) : null;
   const near = !!g && distanceM < NEAR_BOUNDARY_M;
 
-  const notes = [];
-  if (near) {
-    notes.push('This point is within ' + formatDistance(distanceM) + ' of the boundary. Drag the pin onto the house itself to be sure.');
-  } else if (loc.source === 'postcode') {
-    notes.push('A postcode gives its centre point. If the house is near the boundary, drag the pin onto it.');
+  // Notes about the lookup go with the ward; notes about the group's
+  // boundary go with the verdict.
+  const wardNotes = [];
+  if (loc.source === 'postcode' && !near) {
+    wardNotes.push('A postcode gives its centre point. If the house is near the boundary, drag the pin onto it.');
   }
   if (found.ward && loc.serviceWardCode && loc.serviceWardCode !== found.ward.code) {
-    notes.push('The postcode service lists this postcode in a different ward, so it may straddle a ward boundary.');
+    wardNotes.push('The postcode service lists this postcode in a different ward, so it may straddle a ward boundary.');
   }
-  if (g && g.note) notes.push(g.note);
+  const verdictNotes = [];
+  if (near) {
+    verdictNotes.push('This point is within ' + formatDistance(distanceM) + ' of the boundary. Drag the pin onto the house itself to be sure.');
+  }
+  if (g && g.note) verdictNotes.push(g.note);
 
   view.highlightWard(found.ward ? found.ward.code : null);
-  renderResult(resultEl, {
-    inside: inside,
-    groupName: g ? g.name : null,
+  renderWard(wardEl, {
     wardName: found.ward ? found.ward.name : null,
     authorityName: found.authority ? found.authority.name : null,
     source: loc.source,
     label: loc.label,
-    distanceM: distanceM,
-    notes: notes
+    notes: wardNotes
   });
   renderFigures(figuresEl, appState.datasets, found.ward ? found.ward.code : null);
+  renderVerdict(verdictEl, g ? { inside: inside, groupName: g.name, distanceM: distanceM, notes: verdictNotes } : null);
   logEvent('wardmap_check', { source: loc.source, inside: inside, near_boundary: near });
+}
+
+// A prompt, "Looking up..." or an error takes the ward card's place, and
+// the figures and verdict of any earlier lookup go with it.
+function showMessage(text, kind) {
+  renderMessage(wardEl, text, kind);
+  renderFigures(figuresEl, [], null);
+  renderVerdict(verdictEl, null);
 }
 
 function showError(err) {
   console.error(err);
-  renderMessage(resultEl, err.message || String(err), 'error');
-  renderFigures(figuresEl, [], null);
+  showMessage(err.message || String(err), 'error');
 }
 
 form.addEventListener('submit', async function (e) {
   e.preventDefault();
-  renderMessage(resultEl, 'Looking up...', 'busy');
-  renderFigures(figuresEl, [], null);
+  showMessage('Looking up...', 'busy');
   try {
     const loc = await locate(queryInput.value);
     view.focus(loc.lat, loc.lng, SEARCH_ZOOM);
@@ -207,6 +219,7 @@ async function selectGroup(id) {
   appState.outline = [];
   const g = appState.group;
   groupSelect.value = id || '';
+  renderGroupDetails(groupDetailsEl, id ? appState.groups.find(e => e.id === id) : null);
   document.title = g ? g.name + ' | Ward Map' : 'Ward Map';
 
   const vintage = lookupVintage();
@@ -250,13 +263,29 @@ groupSelect.addEventListener('change', function () {
   const id = groupSelect.value || null;
   view.clearPin();
   view.highlightWard(null);
-  renderMessage(resultEl, 'Enter a postcode or address, or click the map.', 'info');
-  renderFigures(figuresEl, [], null);
+  showMessage('Enter a postcode or address, or click the map.', 'info');
   const url = new URL(location.href);
   if (id) url.searchParams.set('group', id);
   else url.searchParams.delete('group');
   history.replaceState(null, '', url);
   selectGroup(id).catch(showError);
+});
+
+// ---- the panel's columns and sections ----
+
+// Each column's chevron opens or collapses it, and the map is resized to
+// its new width; each section of Explore collapses on its header. Explore
+// starts collapsed (index.html), and nothing here opens it but the user.
+document.querySelectorAll('.column__toggle').forEach(function (button) {
+  button.addEventListener('click', function () {
+    showColumn(appEl, button, button.getAttribute('aria-expanded') !== 'true');
+    view.resize();
+  });
+});
+document.querySelectorAll('.section__toggle').forEach(function (button) {
+  button.addEventListener('click', function () {
+    showSection(button, button.getAttribute('aria-expanded') !== 'true');
+  });
 });
 
 // ---- start-up ----
@@ -268,6 +297,7 @@ async function init() {
   const requested = params.get('group') || null;
   const [index, manifest] = await Promise.all([loadGroupIndex(), loadManifest()]);
   appState.manifest = manifest;
+  appState.groups = index.groups;
   renderGroupOptions(groupSelect, index.groups);
 
   let id = null;
@@ -277,7 +307,7 @@ async function init() {
     id = entry.id;
   }
   await selectGroup(id);
-  renderMessage(resultEl, 'Enter a postcode or address, or click the map.', 'info');
+  showMessage('Enter a postcode or address, or click the map.', 'info');
 }
 
 init().catch(showError);

@@ -13,3 +13,17 @@ export function renderGroupOptions(select, groups) {
     select.appendChild(opt);
   });
 }
+
+// The selected group's organisation and ward count, from its index entry;
+// entry null (all of Wales) empties el.
+export function renderGroupDetails(el, entry) {
+  if (!entry) {
+    el.replaceChildren();
+    return;
+  }
+  const organisation = document.createElement('div');
+  organisation.textContent = entry.organisation;
+  const wards = document.createElement('div');
+  wards.textContent = entry.wards + (entry.wards === 1 ? ' ward' : ' wards');
+  el.replaceChildren(organisation, wards);
+}

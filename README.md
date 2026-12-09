@@ -67,8 +67,8 @@ the user's to make and to share.
 ## Status
 
 Working now: the inside/outside check for any named group of wards,
-picked from the drop-down in the panel, each ward's Census 2021
-figures, and colouring the wards by a measure.
+picked in the Groups section of the Explore column, each ward's Census
+2021 figures, and colouring the wards by a measure.
 Planned work, as candidate workplans, is in `workplans/BACKLOG.md`.
 
 ## Related services
@@ -91,6 +91,17 @@ keeping the whole view in a link, and running with no server.
 
 ## How it works
 
+The page has two columns beside the map. **Find** holds the lookup and
+everything it finds: the ward card, the ward's figures and, with a
+group selected, the verdict. **Explore** holds a Data section (colour
+wards by a measure, the boundary date) above a Groups section (the
+group drop-down, and the group's organisation and ward count); each
+section collapses on its header. Either column collapses to a strip
+with its chevron and its title, and the map widens to fill the room.
+Explore starts collapsed, with its chevron always there; only the user
+opens it. Nothing about the columns is saved or put in the URL. Under
+760 px the columns stack under the map.
+
 1. **Locate** - postcodes go to postcodes.io, anything else to OpenStreetMap
    Nominatim. Both are free and keyless. A map click or a dragged pin skips
    this step.
@@ -98,32 +109,37 @@ keeping the whole view in a link, and running with no server.
    every local authority with its bounding box. Only the one or two
    authority files whose box contains the point are fetched, then tested
    with point-in-polygon.
-3. **Decide** - the ward is inside if the group lists it. The distance to
-   the group's outer boundary is shown, with a warning under 50 m, because a
-   postcode is a centre point and may not be the house. With no group
-   chosen (no `?group=`), the page shows all of Wales on the newest ward
-   vintage, and a lookup gives the ward and its authority with no verdict
-   and no distance.
-4. **Figures** - under the result, the ward's figures from every dataset
+3. **The ward** - a card shows the ward, its authority and how the
+   place was located, the same whether or not a group is selected, with
+   notes about the lookup (a postcode is a centre point; the postcode
+   service may name a different ward). With no group chosen (no
+   `?group=`), the page shows all of Wales on the newest ward vintage.
+4. **Figures** - under the ward card, the ward's figures from every dataset
    in `site/assets/data/datasets/manifest.json` built on the ward vintage
    in use, the group's or, with no group, the newest (Census 2021 usual
    residents, for now), each with its source, licence and census day. A
    ward with no figure says "no value", never zero. The datasets are
    loaded once, at start-up; a point outside Wales shows no figures.
-5. **Colour** - "Colour wards by" colours the drawn wards by one measure,
-   in five classes, with a legend of the ranges, unit and source. The
-   breaks are quantiles across every ward in the dataset, not only those
-   on screen: the wards' values are sorted and cut into five classes of
-   about the same number of wards, each class ending at a value from the
-   data, so a colour means the same wherever the map is panned. Tied
-   values, such as the many wards with no one in a communal
-   establishment, give fewer classes rather than empty ones. A ward with
-   no value has a dashed edge and no colour. The colours are the
-   `--map-scale-1` to `--map-scale-5` and `--map-no-value` properties in
-   `site/assets/style.css`, light to dark, and stay in order in greyscale.
-   While a measure is chosen it replaces the group's fill; the group's
-   outline stays. Wards are drawn from zoom 11, or within the group's
-   authorities.
+5. **Decide** - only when a group is selected, a verdict card follows the
+   figures: the ward is inside if the group lists it. The distance to
+   the group's outer boundary is shown, with a warning under 50 m,
+   because a postcode is a centre point and may not be the house, and
+   the group's note.
+6. **Colour** - "Colour wards by" colours the drawn wards by one
+   measure, in five classes, with a legend of the ranges, unit and
+   source in the map's bottom-right corner. The breaks are quantiles
+   across every ward in the dataset, not only those on screen: the
+   wards' values are sorted and cut into five classes of about the same
+   number of wards, each class ending at a value from the data, so a
+   colour means the same wherever the map is panned. Tied values, such
+   as the many wards with no one in a communal establishment, give fewer
+   classes rather than empty ones. A ward with no value has a dashed
+   edge and no colour. The colours are the `--map-scale-1` to
+   `--map-scale-5` and `--map-no-value` properties in
+   `site/assets/style.css`, light to dark, and stay in order in
+   greyscale. While a measure is chosen it replaces the group's fill;
+   the group's outline stays. Wards are drawn from zoom 11, or within
+   the group's authorities.
 
 Every page ends with the same footer, built by
 `site/assets/js/render/footer.js` into an empty
@@ -162,7 +178,10 @@ site/assets/js/core/md5.js         MD5, as Web Crypto has none
 site/assets/js/core/version.js     the footer's version label and link
 site/assets/js/load/version.js     version.json, once; null if absent
 site/assets/js/render/footer.js    the footer, and its one link list
-site/assets/js/render/groups.js    the group drop-down's options
+site/assets/js/render/groups.js    the group drop-down's options and the
+                                   group's details
+site/assets/js/render/panel.js     opening and collapsing the Find and
+                                   Explore columns and their sections
 site/assets/js/load/               fetch + prepare data files, cached
 site/assets/js/geocode/            postcodes.io and Nominatim clients
 site/assets/js/render/             all Leaflet calls; <template> filling
@@ -372,9 +391,9 @@ anything if one fails, naming the file. Otherwise it writes
 where the page loads them. The page checks again at start-up rather
 than silently shrinking the boundary.
 
-Pick a group from the drop-down in the panel, or open one with
-`?group=<id or alias>`. Choosing a group sets `?group=<id>` in the URL
-without reloading the page; "All of Wales" removes it. There is no
+Pick a group in the Groups section of the Explore column, or open one
+with `?group=<id or alias>`. Choosing a group sets `?group=<id>` in the
+URL without reloading the page; "All of Wales" removes it. There is no
 default group: without `?group=` the page opens on all of Wales, so
 bookmark the link with the group you use.
 

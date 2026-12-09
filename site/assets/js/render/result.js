@@ -1,5 +1,7 @@
-// Maps a result object onto the <template>s in index.html. Values only
-// ever go in through textContent: place names come from outside services.
+// Maps a lookup's result onto the <template>s in index.html: the ward card
+// (tpl-ward), the same with or without a group, and the verdict card
+// (tpl-verdict), only when a group is selected. Values only ever go in
+// through textContent: place names come from outside services.
 
 function fill(root, selector, text) {
   root.querySelector(selector).textContent = text;
@@ -25,34 +27,40 @@ export function verdictText(inside, groupName) {
   return (inside ? 'Inside ' : 'Outside ') + groupName;
 }
 
-// r: { inside, groupName, wardName, authorityName, source, label,
-//      distanceM, notes: [string] }; with no group, groupName and inside
-//      are null and distanceM is not used.
-export function renderResult(el, r) {
-  const node = document.getElementById('tpl-result').content.cloneNode(true);
-  const verdict = verdictText(r.inside, r.groupName);
-  if (verdict === null) {
-    // No group: no verdict and no distance to a boundary.
-    node.querySelector('.result__verdict').remove();
-    const distance = node.querySelector('.result__distance');
-    distance.previousElementSibling.remove();
-    distance.remove();
-  } else {
-    node.querySelector('.result').classList.add(r.inside ? 'result--inside' : 'result--outside');
-    fill(node, '.result__verdict', verdict);
-    fill(node, '.result__distance', formatDistance(r.distanceM));
-  }
-  fill(node, '.result__ward', r.wardName || 'Not in a Welsh ward');
-  fill(node, '.result__authority', r.authorityName || '-');
-  fill(node, '.result__located', LOCATED_FROM[r.source] + (r.label ? ': ' + r.label : ''));
-
+function fillNotes(node, notes) {
   const list = node.querySelector('.result__notes');
-  r.notes.forEach(function (text) {
+  notes.forEach(function (text) {
     const li = document.createElement('li');
     li.textContent = text;
     list.appendChild(li);
   });
-  if (!r.notes.length) list.remove();
+  if (!notes.length) list.remove();
+}
+
+// w: { wardName, authorityName, source, label, notes: [string] }: the
+// ward and how it was found, with the notes about the lookup.
+export function renderWard(el, w) {
+  const node = document.getElementById('tpl-ward').content.cloneNode(true);
+  fill(node, '.result__ward', w.wardName || 'Not in a Welsh ward');
+  fill(node, '.result__authority', w.authorityName || '-');
+  fill(node, '.result__located', LOCATED_FROM[w.source] + (w.label ? ': ' + w.label : ''));
+  fillNotes(node, w.notes);
+  el.replaceChildren(node);
+}
+
+// v: { inside, groupName, distanceM, notes: [string] }, or null to empty
+// el when no group is selected, so there is nothing to be inside.
+export function renderVerdict(el, v) {
+  const verdict = v ? verdictText(v.inside, v.groupName) : null;
+  if (verdict === null) {
+    el.replaceChildren();
+    return;
+  }
+  const node = document.getElementById('tpl-verdict').content.cloneNode(true);
+  node.querySelector('.result').classList.add(v.inside ? 'result--inside' : 'result--outside');
+  fill(node, '.result__verdict', verdict);
+  fill(node, '.result__distance', formatDistance(v.distanceM));
+  fillNotes(node, v.notes);
   el.replaceChildren(node);
 }
 

@@ -39,6 +39,17 @@ export function createMapView(el, handlers) {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
   }).addTo(map);
 
+  // The legend: a control in the bottom-right corner, which
+  // render/legend.js fills through legendElement(); style.css hides it
+  // while it is empty. Clicks and scrolls on it stop there, so reading or
+  // scrolling the legend never moves the map or drops a pin.
+  const legendEl = L.DomUtil.create('div', 'map-legend');
+  legendEl.setAttribute('aria-live', 'polite');
+  L.DomEvent.disableClickPropagation(legendEl);
+  L.DomEvent.disableScrollPropagation(legendEl);
+  const LegendControl = L.Control.extend({ options: { position: 'bottomright' }, onAdd: () => legendEl });
+  new LegendControl().addTo(map);
+
   map.createPane('authorities').style.zIndex = 420;
   map.createPane('outline').style.zIndex = 430;
 
@@ -166,6 +177,13 @@ export function createMapView(el, handlers) {
     fitBbox(bbox) { map.fitBounds([[bbox[1], bbox[0]], [bbox[3], bbox[2]]], { padding: [20, 20] }); },
 
     viewBbox: viewBbox,
-    zoom() { return map.getZoom(); }
+    zoom() { return map.getZoom(); },
+
+    // The element the legend is drawn in, on the map.
+    legendElement() { return legendEl; },
+
+    // After the map's container changes size (a panel column opening or
+    // closing), so the map fills it.
+    resize() { map.invalidateSize(); }
   };
 }

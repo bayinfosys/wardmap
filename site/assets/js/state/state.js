@@ -2,6 +2,7 @@
 // outside, distance) is recomputed from these on every check.
 export const appState = {
   manifest: null,
+  groups: [],            // the group index's entries, for the drop-down and details
   groupId: null,         // the group's id; null when no group is chosen
   group: null,           // assets/data/groups/<id>.json with codes, a Set; null for all of Wales
   groupAuthorities: [],  // prepared authorities the group spans

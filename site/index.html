@@ -24,37 +24,67 @@
 </nav>
 
 <main id="app">
-  <aside id="panel">
-    <label for="group" class="panel-label">Boundary checker</label>
-    <select id="group" class="form-select group-select">
-      <option value="">Loading...</option>
-    </select>
-
-    <form id="searchForm" class="form-panel" autocomplete="off">
-      <label for="query" class="form-label">Postcode or address</label>
-      <div class="input-group">
-        <input id="query" class="form-control" placeholder="e.g. CH5 3NS">
-        <button class="btn btn-custom" type="submit">Check</button>
-      </div>
-      <div class="form-text">Or click the map. Drag the pin onto the house for an exact answer.</div>
-    </form>
-
-    <div id="result" aria-live="polite"></div>
-
-    <div id="figures" aria-live="polite"></div>
-
-    <div id="colourRow" class="colour-row" hidden>
-      <label for="colourBy" class="form-label">Colour wards by</label>
-      <select id="colourBy" class="form-select form-select-sm"></select>
-      <div id="legend" aria-live="polite"></div>
+  <aside id="find" class="column" aria-label="Find">
+    <div class="column__head">
+      <h2 class="column__title">Find</h2>
+      <button type="button" class="column__toggle" data-column="find" aria-controls="findBody" aria-expanded="true" aria-label="Collapse Find">&lsaquo;</button>
     </div>
+    <div id="findBody" class="column__body">
+      <form id="searchForm" class="form-panel" autocomplete="off">
+        <label for="query" class="form-label">Postcode or address</label>
+        <div class="input-group">
+          <input id="query" class="form-control" placeholder="e.g. CH5 3NS">
+          <button class="btn btn-custom" type="submit">Check</button>
+        </div>
+        <div class="form-text">Or click the map. Drag the pin onto the house for an exact answer.</div>
+      </form>
 
-    <div id="vintageRow" class="vintage-row" hidden>
-      <label for="vintage" class="form-label">Show boundaries as at</label>
-      <select id="vintage" class="form-select form-select-sm"></select>
+      <div id="ward" aria-live="polite"></div>
+
+      <div id="figures" aria-live="polite"></div>
+
+      <div id="verdict" aria-live="polite"></div>
+
+      <p id="sourceNote" class="source-note"></p>
     </div>
+  </aside>
 
-    <p id="sourceNote" class="source-note"></p>
+  <aside id="explore" class="column column--collapsed" aria-label="Explore">
+    <div class="column__head">
+      <h2 class="column__title">Explore</h2>
+      <button type="button" class="column__toggle" data-column="explore" aria-controls="exploreBody" aria-expanded="false" aria-label="Open Explore">&rsaquo;</button>
+    </div>
+    <div id="exploreBody" class="column__body" hidden>
+      <section class="section">
+        <h3 class="section__head">
+          <button type="button" class="section__toggle" aria-controls="dataBody" aria-expanded="true">Data</button>
+        </h3>
+        <div id="dataBody" class="section__body">
+          <div id="colourRow" class="colour-row" hidden>
+            <label for="colourBy" class="form-label">Colour wards by</label>
+            <select id="colourBy" class="form-select form-select-sm"></select>
+          </div>
+
+          <div id="vintageRow" class="vintage-row" hidden>
+            <label for="vintage" class="form-label">Show boundaries as at</label>
+            <select id="vintage" class="form-select form-select-sm"></select>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h3 class="section__head">
+          <button type="button" class="section__toggle" aria-controls="groupsBody" aria-expanded="true">Groups</button>
+        </h3>
+        <div id="groupsBody" class="section__body">
+          <label for="group" class="form-label">Group</label>
+          <select id="group" class="form-select form-select-sm">
+            <option value="">Loading...</option>
+          </select>
+          <div id="groupDetails" class="group-details" aria-live="polite"></div>
+        </div>
+      </section>
+    </div>
   </aside>
 
   <div id="map" role="application" aria-label="Map"></div>
@@ -62,13 +92,21 @@
 
 <footer id="siteFooter" class="site-footer"></footer>
 
-<template id="tpl-result">
+<template id="tpl-ward">
   <div class="result">
-    <div class="result__verdict"></div>
     <dl class="result__facts">
       <dt>Ward</dt><dd class="result__ward"></dd>
       <dt>Authority</dt><dd class="result__authority"></dd>
       <dt>Located by</dt><dd class="result__located"></dd>
+    </dl>
+    <ul class="result__notes"></ul>
+  </div>
+</template>
+
+<template id="tpl-verdict">
+  <div class="result">
+    <div class="result__verdict"></div>
+    <dl class="result__facts">
       <dt>To boundary</dt><dd class="result__distance"></dd>
     </dl>
     <ul class="result__notes"></ul>
