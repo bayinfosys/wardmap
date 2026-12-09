@@ -16,128 +16,141 @@ detailed per-authority files stay for lookups and close zoom.
 - the map draws it below the zoom where the detailed files load, and
   never uses it for an inside/outside answer
 - measure page load at Wales zoom, before and after
+- the colouring by a measure applies to the light file too, so wards
+  are coloured at every zoom, not only from the zoom where the
+  detailed files load
 
-## Regions
+## Group registry
 
-A region is a named set of wards; standard regions come from the data
-and custom ones, such as the Ancient Parish of Hawarden, are written by
-hand in the same format. The page picks any region from the panel.
+A group is a named list of wards on one boundary vintage, kept as one
+file per group in groups/ and identified by a hash of its wards, so a
+link names a group rather than describing it and the same wards are
+never listed twice. The page picks any group from a drop-down.
 
-- etl/definitions/groups.json becomes etl/definitions/regions/: one
-  format for standard and custom regions, each pinned to a boundary
-  vintage, checked by the ETL and written to site/assets/data/regions/
-- the ETL writes the standard regions it can derive: each local
-  authority from its wards
-- a region picker in the panel, grouped standard and custom, and
-  `?region=<id>` in the URL; `?group=` keeps working
-- the outline, fit and highlight follow the selected region
+- groups/<id>.json at the repository root: name, organisation,
+  vintage, aliases and wards, the wards as a list of codes only
+  (`"wards": ["W05001573", ...]`); names and authorities are looked up
+- the id is the MD5 of `{"wards": [...], "vintage": "..."}`, the wards
+  sorted, serialised by JSON.stringify with no spaces, as 32 hex
+  characters; computed by a pure module in site/assets/js/core, the
+  one implementation, which the ETL imports; tests with fixed vectors,
+  checked against Node's own MD5
+- the ETL refuses a file whose name is not its id, a ward not in its
+  vintage, a ward listed twice, or an alias used by two groups, and
+  writes site/assets/data/groups/index.json (id, name, organisation,
+  vintage, aliases, ward count, authorities) and one file per group
+- the Ancient Parish of Hawarden moves into groups/, and
+  `?group=hawarden-ancient-parish` still opens it;
+  etl/definitions/groups.json and site/assets/data/groups.json go
+- a drop-down in the panel lists every group by name, its value the
+  id; `?group=` takes an id or an alias
+- the check, outline, fit and highlight follow the selected group,
+  across every authority it spans
+- the principles say the URL holds only public identifiers (group ids
+  and aliases, ward codes, dataset and measure ids), as separate keys;
+  the README's "Share and keep" goal says links name a group or a ward
+  and nothing is saved in the browser
+
+## Group figures
+
+The panel shows the selected group's wards with their figures, and a
+total for each measure by the measure's own rule.
+
+- a table of the group's wards and each measure's value, with a total
+  row: sums add; ratios are recomputed from their summed parts, never
+  averaged; a measure that cannot be combined says so instead of
+  showing a number
+- core functions for the totals, with tests
+- the table updates when the group, dataset or vintage changes
+
+Depends: group-registry
+
+## Ward selection
+
+A user selects wards on the map, and the page treats the selection as
+it treats a group: outline, inside/outside check and figures.
+
+- a selection mode in which a click adds or removes a ward, rather
+  than dropping the pin; the outline, check and figures update as it
+  changes; a clear button
+- `?ward=<code>` selects one ward
+- when the selection's id matches a group in the registry, the page
+  names that group
+
+Depends: group-registry, group-figures
+
+## Group submission
+
+A user proposes their selection as a new group; it is reviewed before
+it is added to the registry, since its name and organisation are free
+text.
+
+- a "+" button by the selection opens a dialog for the name and the
+  organisation, each with a length limit
+- the page builds the group JSON (id, aliases from the name in
+  lower-case snake_case, vintage, wards) and sends it as the clientlog
+  event `create-map-region`
+- the page then says "Thank you for submitting, our team will review
+  it and be in touch"; nothing is added to the drop-down until the
+  group is merged
+- the privacy page says what a submission sends
+- handling the event (an email to the maintainers, for now) is outside
+  this repository
+
+Depends: ward-selection
 
 ## Browser panel
 
 The page becomes a browser of ward-level data rather than a single
 boundary checker: the left panel holds Area, Data, Summary, Find and
-Time sections, and the Hawarden check is one region in it.
+Time sections, and the Hawarden check is one group in it.
 
 - the panel's sections as templates in site/index.html, each filled by
   its own render module; sections with nothing to show stay hidden
-- Area holds the region picker, Data the dataset and measure pickers,
-  Summary the region's figures, Find the postcode and address lookup,
-  Time the boundary date
-- the selected region, dataset, measure and date are kept in the URL,
-  so a view can be shared as a link
+- Area holds the group drop-down, Data the dataset and measure
+  pickers, Summary the group's figures, Find the postcode and address
+  lookup, Time the boundary date
+- the selected group or ward, dataset, measure and date are kept in
+  the URL as separate keys (`group`, `ward`, `colour`, `vintage`), so
+  a view can be shared as a link
 - the layout still works on a phone: map above, panel below
 
-Depends: regions
+Depends: group-registry
 
-## Find panel
+## Find section
 
 Looking up a postcode, an address or a map point shows the ward and
-every region that contains it, not only inside or outside one group.
+every group that contains it, not only inside or outside one group.
+The Find section is the lookup and its result, in the panel.
 
-- the result lists each region the ward belongs to, with the distance
-  to that region's boundary
-- the selected region keeps its inside/outside verdict at the top
+- the result lists each group the ward belongs to, with the distance
+  to that group's boundary
+- the selected group keeps its inside/outside verdict at the top
 - the near-boundary and postcode notes stay as they are
 
-Depends: regions
+Depends: group-registry
 
-## Dataset format
+## Authority groups
 
-Ward-level data is held as static files keyed by ward code, each tied
-to the boundary vintage its codes belong to, with metadata saying how
-every measure aggregates.
+Each local authority is available as a group, derived from its wards
+rather than written by hand.
 
-- site/assets/data/datasets/<id>/<vintage>.json: title, source,
-  licence, ward vintage, and measures with label, unit and aggregation
-  (sum, ratio of two summed measures, or not aggregatable, such as a
-  median)
-- an ETL step converting a CSV of ward codes and values into that
-  format, run in the ETL container
-- the ETL refuses a dataset whose ward codes do not match its
-  boundary vintage, or whose ratio measures name missing measures
-- a manifest entry per dataset, so the page can list them
+- the ETL writes a group for each authority of a vintage, in the
+  registry format, with its organisation the boundary source
+- the drop-down shows them apart from the submitted groups
 
-## Choropleth
-
-Wards can be coloured by any measure of any dataset, with a legend, at
-every zoom.
-
-- dataset and measure pickers in the panel, the colouring off by
-  default
-- class breaks computed from the measure across Wales, shown in a
-  legend with units and the source
-- a colour scale readable in greyscale and by common colour blindness
-
-Depends: display-boundaries, dataset-format
-
-## Region summary
-
-The panel shows each measure for the selected region, aggregated by
-the measure's own rule, beside its authority and Wales.
-
-- sums add; ratios are recomputed from their summed parts, never
-  averaged; measures that cannot be aggregated say so instead of
-  showing a number
-- core functions for the aggregation, with tests
-- the summary updates when the region, dataset or vintage changes
-
-Depends: regions, dataset-format
-
-## Census population
-
-Usual resident population from Census 2021 (table TS001) by ward is
-the first dataset, so the format, choropleth and summary have real data.
-
-- the CSV of TS001 by ward from Nomis or ONS, matched to the May 2022
-  ward codes, kept in source/ like the boundary downloads
-- converted with the dataset ETL step and committed under
-  site/assets/data/datasets/
-- its source and licence shown wherever its numbers appear
-
-Depends: dataset-format
-
-## Custom selection
-
-A user builds a region by clicking wards on the map, and keeps it as a
-region file or a link.
-
-- click to add or remove a ward from the selection; the outline and
-  summary update as it changes
-- export the selection as a region JSON file in the regions format
-- a link that carries the ward codes, for sharing without a file
-
-Depends: regions
+Depends: group-registry
 
 ## Second vintage
 
 A second set of ward boundaries exercises the time layers: the date
-picker appears and every region and dataset stays on the vintage it was
+picker appears and every group and dataset stays on the vintage it was
 defined against.
 
 - run the ETL on the February 2021 wards from DataMapWales
-- the date picker changes the map; lookups, regions and summaries name
+- the date picker changes the map; lookups, groups and figures name
   the vintage they used
-- a region or dataset viewed on another vintage is marked as such
+- a group or dataset viewed on another vintage is marked as such
   rather than silently applied
 
 ## Shared theme
@@ -172,18 +185,6 @@ distances from 999.5 m up to 1 km, where "1.0 km" is meant.
 - round to whole metres before choosing metres or kilometres
 - tests for 999.5 m and 999.9 m in tests/render/result.test.mjs
 
-## Ward details
-
-Clicking a ward shows its name, authority and its figures from every
-loaded dataset, starting with Census 2021 population.
-
-- a click on a ward, as well as a lookup, fills a details section in
-  the panel; values through textContent, with each dataset's source
-  and vintage
-- wards with no value for a measure say so rather than showing zero
-
-Depends: dataset-format, census-population
-
 ## Open datasets
 
 The datasets after the census are chosen from docs/datasets.md by
@@ -196,8 +197,6 @@ there.
   none (StatsWales, the Welsh Housing Conditions Survey, Rent Smart
   Wales)
 - a shortlist of three to five, each a backlog item of its own
-
-Depends: dataset-format
 
 ## Statistical geographies
 
@@ -219,8 +218,6 @@ the median price, under OGL with its attribution.
   its postcode, through a published postcode-to-ward lookup
 - medians are marked not aggregatable, per the dataset format
 - years with too few sales in a ward are suppressed, not shown
-
-Depends: dataset-format
 
 ## Data downloads
 
