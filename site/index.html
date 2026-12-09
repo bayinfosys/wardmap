@@ -25,10 +25,12 @@
 
 <main id="app">
   <aside id="find" class="column" aria-label="Find">
-    <div class="column__head">
-      <h2 class="column__title">Find</h2>
-      <button type="button" class="column__toggle" data-column="find" aria-controls="findBody" aria-expanded="true" aria-label="Collapse Find">&lsaquo;</button>
-    </div>
+    <h2 class="column__heading">
+      <button type="button" class="column__head" data-column="find" aria-controls="findBody" aria-expanded="true">
+        <span class="column__title">Find</span>
+        <span class="column__chevron" aria-hidden="true">&lsaquo;</span>
+      </button>
+    </h2>
     <div id="findBody" class="column__body">
       <form id="searchForm" class="form-panel" autocomplete="off">
         <label for="query" class="form-label">Postcode or address</label>
@@ -50,10 +52,12 @@
   </aside>
 
   <aside id="explore" class="column column--collapsed" aria-label="Explore">
-    <div class="column__head">
-      <h2 class="column__title">Explore</h2>
-      <button type="button" class="column__toggle" data-column="explore" aria-controls="exploreBody" aria-expanded="false" aria-label="Open Explore">&rsaquo;</button>
-    </div>
+    <h2 class="column__heading">
+      <button type="button" class="column__head" data-column="explore" aria-controls="exploreBody" aria-expanded="false">
+        <span class="column__title">Explore</span>
+        <span class="column__chevron" aria-hidden="true">&rsaquo;</span>
+      </button>
+    </h2>
     <div id="exploreBody" class="column__body" hidden>
       <section class="section">
         <h3 class="section__head">
@@ -94,6 +98,7 @@
 
 <template id="tpl-ward">
   <div class="result">
+    <button type="button" class="result__clear" aria-label="Clear">&times;</button>
     <dl class="result__facts">
       <dt>Ward</dt><dd class="result__ward"></dd>
       <dt>Authority</dt><dd class="result__authority"></dd>

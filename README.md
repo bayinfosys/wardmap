@@ -91,15 +91,22 @@ keeping the whole view in a link, and running with no server.
 
 ## How it works
 
-The page has two columns beside the map. **Find** holds the lookup and
+The page has two columns at the map's left. **Find** holds the lookup and
 everything it finds: the ward card, the ward's figures and, with a
 group selected, the verdict. **Explore** holds a Data section (colour
 wards by a measure, the boundary date) above a Groups section (the
 group drop-down, and the group's organisation and ward count); each
 section collapses on its header. Either column collapses to a strip
-with its chevron and its title, and the map widens to fill the room.
-Explore starts collapsed, with its chevron always there; only the user
-opens it. Nothing about the columns is saved or put in the URL. Under
+with its chevron and its title; a click anywhere on a column's header,
+or anywhere on its strip, opens or collapses it. Find sits beside the
+map, which widens when Find collapses. Explore opens over the map's
+left edge, so the map never moves; while it is open, fitting a group
+and centring a found place keep clear of it, and the zoom buttons sit
+at the map's top right, out of its way.
+Escape, or the x at the top right of the ward card, clears a found
+place: the pin, the highlight, the cards and the search box; the group
+stays. Explore starts collapsed, with its chevron always there; only
+the user opens it. Nothing about the columns is saved or put in the URL. Under
 760 px the columns stack under the map.
 
 1. **Locate** - postcodes go to postcodes.io, anything else to OpenStreetMap

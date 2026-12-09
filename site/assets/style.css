@@ -27,16 +27,20 @@ body { display: flex; flex-direction: column; }
 /* Two columns, Find and Explore, then the map. main#app's classes, set
    by render/panel.js, say which columns are open; a collapsed column is
    a 2.5rem strip with its chevron and its title. Explore starts
-   collapsed. */
+   collapsed. Find takes its width from the map; Explore's track is
+   always its strip, and open it overflows the track over the map, above
+   Leaflet's panes and controls (z-index up to 1000), so opening it
+   never moves the map. */
 #app {
   flex: 1;
   min-height: 0;
   display: grid;
   grid-template-columns: 24rem 2.5rem 1fr;
 }
-#app.explore-open { grid-template-columns: 24rem 20rem 1fr; }
 #app.find-collapsed { grid-template-columns: 2.5rem 2.5rem 1fr; }
-#app.find-collapsed.explore-open { grid-template-columns: 2.5rem 20rem 1fr; }
+
+#explore { position: relative; z-index: 1100; width: 2.5rem; }
+#app.explore-open #explore { width: 20rem; }
 
 .column {
   min-width: 0;
@@ -46,31 +50,37 @@ body { display: flex; flex-direction: column; }
 }
 .column__body { padding: 0 1.25rem 1.25rem; }
 
+/* A column's header is one button, the whole width: a click anywhere on
+   it opens or collapses the column. */
+.column__heading { margin: 0; font-size: 1rem; }
 .column__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.75rem 0.75rem 0.5rem 1.25rem;
+  width: 100%;
+  padding: 0.75rem 1.15rem 0.5rem 1.25rem;
+  text-align: left;
 }
 .column__title {
-  margin: 0;
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: #888;
 }
-.column__toggle,
+.column__chevron { font-size: 1.4rem; line-height: 1; }
+.column__head,
 .section__toggle {
   border: none;
   background: none;
   color: inherit;
-  padding: 0 0.4rem;
   cursor: pointer;
 }
-.column__toggle { font-size: 1.4rem; line-height: 1; }
 
-/* A collapsed column: the chevron above its title, written downwards. */
+/* A collapsed column: the button fills the strip, the chevron above the
+   title, written downwards. */
+.column--collapsed .column__heading { height: 100%; }
 .column--collapsed .column__head {
+  height: 100%;
   flex-direction: column-reverse;
   justify-content: flex-end;
   gap: 0.75rem;
@@ -105,10 +115,26 @@ body { display: flex; flex-direction: column; }
 #verdict:not(:empty) { margin-top: 1rem; }
 
 .result {
+  position: relative;
   padding: 1rem 1.1rem;
   border-left: 4px solid var(--border);
   background: var(--light-bg);
 }
+
+/* The ward card's clear button, an x in its top-right corner. */
+.result__clear {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.45rem;
+  padding: 0 0.3rem;
+  border: none;
+  background: none;
+  color: #777;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.result__clear:hover { color: inherit; }
 
 .result--inside { border-left-color: var(--inside); }
 .result--outside { border-left-color: var(--outside); }
@@ -266,13 +292,16 @@ nav a.navbar-text { color: var(--light-bg); text-decoration: none; }
 nav a.navbar-text:hover { text-decoration: underline; }
 
 @media (max-width: 760px) {
-  #app, #app.explore-open, #app.find-collapsed, #app.find-collapsed.explore-open {
+  #app, #app.find-collapsed {
     grid-template-columns: 1fr;
     grid-template-rows: 55vh auto auto;
   }
+  #explore, #app.explore-open #explore { width: auto; z-index: auto; }
   #map { order: -1; }
   .column { border-right: none; border-top: 1px solid var(--border); overflow-y: visible; }
-  .column--collapsed .column__head { flex-direction: row; justify-content: space-between; padding: 0.75rem 0.75rem 0.5rem 1.25rem; }
+  .column--collapsed .column__heading,
+  .column--collapsed .column__head { height: auto; }
+  .column--collapsed .column__head { flex-direction: row; justify-content: space-between; padding: 0.75rem 1.15rem 0.5rem 1.25rem; }
   .column--collapsed .column__title { writing-mode: horizontal-tb; }
   body { display: block; }
 }

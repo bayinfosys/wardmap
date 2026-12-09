@@ -38,9 +38,11 @@ function fillNotes(node, notes) {
 }
 
 // w: { wardName, authorityName, source, label, notes: [string] }: the
-// ward and how it was found, with the notes about the lookup.
-export function renderWard(el, w) {
+// ward and how it was found, with the notes about the lookup. onClear is
+// called when the card's clear button is pressed.
+export function renderWard(el, w, onClear) {
   const node = document.getElementById('tpl-ward').content.cloneNode(true);
+  node.querySelector('.result__clear').addEventListener('click', onClear);
   fill(node, '.result__ward', w.wardName || 'Not in a Welsh ward');
   fill(node, '.result__authority', w.authorityName || '-');
   fill(node, '.result__located', LOCATED_FROM[w.source] + (w.label ? ': ' + w.label : ''));

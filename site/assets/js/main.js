@@ -36,6 +36,16 @@ const colourRow = document.getElementById('colourRow');
 const groupSelect = document.getElementById('group');
 const groupDetailsEl = document.getElementById('groupDetails');
 const appEl = document.getElementById('app');
+const exploreEl = document.getElementById('explore');
+const mapEl = document.getElementById('map');
+const narrowScreen = window.matchMedia('(max-width: 760px)');
+
+// The width in pixels that the open Explore column lies over the map:
+// 0 when it is collapsed, or on a narrow screen, where it stacks.
+function exploreCover() {
+  if (narrowScreen.matches || !appEl.classList.contains('explore-open')) return 0;
+  return Math.max(0, exploreEl.getBoundingClientRect().right - mapEl.getBoundingClientRect().left);
+}
 
 const view = createMapView(document.getElementById('map'), {
   onPick: function (lat, lng, how) { checkLocation({ lat: lat, lng: lng, source: how, label: '', serviceWardCode: null }); },
@@ -128,9 +138,13 @@ async function findWard(lng, lat) {
   return { ward: null, authority: null };
 }
 
+let lookups = 0; // the latest lookup; one cleared or overtaken stops
+
 async function checkLocation(loc) {
+  const lookup = ++lookups;
   view.setPin(loc.lat, loc.lng);
   const found = await findWard(loc.lng, loc.lat);
+  if (lookup !== lookups) return;
   // With no group there is no verdict and no boundary to be near.
   const g = appState.group;
   const inside = g ? !!found.ward && groupContains(g, found.ward.code) : null;
@@ -159,7 +173,7 @@ async function checkLocation(loc) {
     source: loc.source,
     label: loc.label,
     notes: wardNotes
-  });
+  }, clearPlace);
   renderFigures(figuresEl, appState.datasets, found.ward ? found.ward.code : null);
   renderVerdict(verdictEl, g ? { inside: inside, groupName: g.name, distanceM: distanceM, notes: verdictNotes } : null);
   logEvent('wardmap_check', { source: loc.source, inside: inside, near_boundary: near });
@@ -173,6 +187,26 @@ function showMessage(text, kind) {
   renderVerdict(verdictEl, null);
 }
 
+// Clears the found place: the pin, the highlighted ward, the ward card,
+// figures and verdict (back to the prompt), and the search box. The group,
+// the colouring and the columns stay as they are. A lookup still running
+// is dropped.
+function clearPlace() {
+  lookups++;
+  view.clearPin();
+  view.highlightWard(null);
+  showMessage('Enter a postcode or address, or click the map.', 'info');
+  queryInput.value = '';
+}
+
+// Escape clears the found place, except in a select, where Escape closes
+// the list.
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  if (document.activeElement && document.activeElement.tagName === 'SELECT') return;
+  clearPlace();
+});
+
 function showError(err) {
   console.error(err);
   showMessage(err.message || String(err), 'error');
@@ -183,7 +217,7 @@ form.addEventListener('submit', async function (e) {
   showMessage('Looking up...', 'busy');
   try {
     const loc = await locate(queryInput.value);
-    view.focus(loc.lat, loc.lng, SEARCH_ZOOM);
+    view.focus(loc.lat, loc.lng, SEARCH_ZOOM, exploreCover());
     await checkLocation(loc);
   } catch (err) {
     showError(err);
@@ -247,9 +281,9 @@ async function selectGroup(id) {
     const groupWards = [];
     authorities.forEach(a => a.wards.forEach(w => { if (groupContains(g, w.code)) groupWards.push(w); }));
     appState.outline = groupOutline(groupWards);
-    view.fitBbox(bboxUnion(groupWards.map(w => w.bbox)));
+    view.fitBbox(bboxUnion(groupWards.map(w => w.bbox)), exploreCover());
   } else {
-    view.fitBbox(bboxUnion(Object.values(entry.authorities).map(a => a.bbox)));
+    view.fitBbox(bboxUnion(Object.values(entry.authorities).map(a => a.bbox)), exploreCover());
   }
   view.showOutline(appState.outline);
   await drawTimeLayer();
@@ -273,13 +307,15 @@ groupSelect.addEventListener('change', function () {
 
 // ---- the panel's columns and sections ----
 
-// Each column's chevron opens or collapses it, and the map is resized to
-// its new width; each section of Explore collapses on its header. Explore
-// starts collapsed (index.html), and nothing here opens it but the user.
-document.querySelectorAll('.column__toggle').forEach(function (button) {
+// Each column's header opens or collapses it. Find takes its width from
+// the map, so the map is resized after it; Explore lies over the map, so
+// the map stays as it is. Each section of Explore collapses on its
+// header. Explore starts collapsed (index.html), and nothing here opens
+// it but the user.
+document.querySelectorAll('.column__head').forEach(function (button) {
   button.addEventListener('click', function () {
     showColumn(appEl, button, button.getAttribute('aria-expanded') !== 'true');
-    view.resize();
+    if (button.dataset.column === 'find') view.resize();
   });
 });
 document.querySelectorAll('.section__toggle').forEach(function (button) {

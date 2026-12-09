@@ -30,7 +30,10 @@ export function createMapView(el, handlers) {
     noValue: cssVar('--map-no-value')
   };
 
-  const map = L.map(el, { zoomSnap: 0.5 }).setView(WALES_CENTRE, 8);
+  // The zoom buttons sit top right: the open Explore column lies over the
+  // map's left edge.
+  const map = L.map(el, { zoomSnap: 0.5, zoomControl: false }).setView(WALES_CENTRE, 8);
+  L.control.zoom({ position: 'topright' }).addTo(map);
   // crossOrigin: tiles are fetched in anonymous CORS mode, so no cookie
   // is sent with them or stored from them (workplans/PRINCIPLES.md).
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -172,9 +175,19 @@ export function createMapView(el, handlers) {
       pin = null;
     },
 
-    focus(lat, lng, zoom) { map.setView([lat, lng], Math.max(map.getZoom(), zoom)); },
+    // coverLeft: the width in pixels, from the map's left edge, that the
+    // open Explore column lies over (0 when nothing does). focus centres
+    // the point in the part of the map left in view; fitBbox keeps the
+    // box clear of the covered part.
+    focus(lat, lng, zoom, coverLeft = 0) {
+      const z = Math.max(map.getZoom(), zoom);
+      map.setView(map.unproject(map.project([lat, lng], z).subtract([coverLeft / 2, 0]), z), z);
+    },
 
-    fitBbox(bbox) { map.fitBounds([[bbox[1], bbox[0]], [bbox[3], bbox[2]]], { padding: [20, 20] }); },
+    fitBbox(bbox, coverLeft = 0) {
+      map.fitBounds([[bbox[1], bbox[0]], [bbox[3], bbox[2]]],
+        { paddingTopLeft: [20 + coverLeft, 20], paddingBottomRight: [20, 20] });
+    },
 
     viewBbox: viewBbox,
     zoom() { return map.getZoom(); },
