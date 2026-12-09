@@ -4,7 +4,7 @@ import { loadGroups } from './load/groups.js';
 import { appState } from './state/state.js';
 import { loadManifest, loadAuthority, loadOverview } from './load/boundaries.js';
 import { loadDatasetManifest, loadDataset } from './load/datasets.js';
-import { vintageEntry, vintagesOf, authoritiesAt, authoritiesInView, wardAt } from './core/lookup.js';
+import { vintageEntry, vintagesOf, authoritiesAt, authoritiesInView, wardAt, boundarySources } from './core/lookup.js';
 import { groupContains, missingWards, groupOutline } from './core/groups.js';
 import { distanceToSegmentsMetres } from './core/geometry.js';
 import { entriesFor, quantileBreaks, classOf, classRanges, scaleIndex } from './core/datasets.js';
@@ -13,6 +13,10 @@ import { createMapView } from './render/map.js';
 import { renderResult, renderMessage, renderVintages, formatDistance } from './render/result.js';
 import { renderFigures } from './render/figures.js';
 import { renderColourOptions, renderLegend } from './render/legend.js';
+import { logEvent } from './analytics.js';
+import { loadVersion } from './load/version.js';
+import { versionInfo } from './core/version.js';
+import { renderFooter } from './render/footer.js';
 
 const NEAR_BOUNDARY_M = 50;  // closer than this, ask the user to check the pin
 const WARDS_MIN_ZOOM = 11;   // below this only the group and authority outlines draw
@@ -27,14 +31,6 @@ const vintageRow = document.getElementById('vintageRow');
 const colourSelect = document.getElementById('colourBy');
 const colourRow = document.getElementById('colourRow');
 const legendEl = document.getElementById('legend');
-
-// clientlog, as on the other bayis sites. Only the kind of lookup and the
-// outcome are sent - never the postcode, address or coordinates.
-function logEvent(name, data) {
-  const logger = window.logger;
-  if (!logger) return;
-  try { (logger.event || logger.log).call(logger, name, data); } catch (e) { /* never break the page */ }
-}
 
 const view = createMapView(document.getElementById('map'), {
   onPick: function (lat, lng, how) { checkLocation({ lat: lat, lng: lng, source: how, label: '', serviceWardCode: null }); },
@@ -195,8 +191,8 @@ async function init() {
 
   appState.manifest = await loadManifest();
   appState.displayVintage = g.vintage;
-  const entry = vintageEntry(appState.manifest, g.layer, g.vintage);
-  document.getElementById('sourceNote').textContent = 'Boundaries: ' + entry.source;
+  vintageEntry(appState.manifest, g.layer, g.vintage);  // throws, naming it, if the group's vintage is missing
+  document.getElementById('sourceNote').textContent = 'Boundaries: ' + boundarySources(appState.manifest, g.vintage).join(' ');
   renderVintages(vintageSelect, vintageRow, vintagesOf(appState.manifest, g.layer), g.vintage);
 
   // Wards are found in the group's vintage, so only datasets built on it.
@@ -223,3 +219,7 @@ async function init() {
 }
 
 init().catch(showError);
+
+// The footer does not wait for the map: loadVersion never rejects, and
+// versionInfo never throws.
+loadVersion().then(file => renderFooter(document.getElementById('siteFooter'), versionInfo(file)));

@@ -31,8 +31,11 @@ export function createMapView(el, handlers) {
   };
 
   const map = L.map(el, { zoomSnap: 0.5 }).setView(WALES_CENTRE, 8);
+  // crossOrigin: tiles are fetched in anonymous CORS mode, so no cookie
+  // is sent with them or stored from them (workplans/PRINCIPLES.md).
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
+    crossOrigin: true,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
   }).addTo(map);
 

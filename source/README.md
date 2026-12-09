@@ -6,11 +6,12 @@ British National Grid (EPSG:27700):
 
 ```text
 source/2022-05/electoral-wards.json      Electoral Wards Wales (May 2022)
-source/2022-05/local-authorities.json    Local Authorities (Wales)
+source/2022-05/local-authorities.json    Local Authorities - High Water mark
 ```
 
 - https://datamap.gov.wales/layers/geonode:electoral_wards_wales_may_2022
-- https://datamap.gov.wales (search "local authorities")
+- https://datamap.gov.wales/layers/geonode:localauthorities_hwm
+  (Local Authorities - High Water mark)
 
 Then run `make data VINTAGE=2022-05`. The build checks every ward against
 its authority and refuses to write anything if they disagree. Ward codes

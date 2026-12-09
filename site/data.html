@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data | Ward Map | Bay Information Systems</title>
+<meta name="description" content="Every source Ward Map uses: who publishes it, where to download it, its licence and attribution.">
+
+<link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css">
+<link rel="icon" href="assets/img/BayInfoLogo_square.png">
+<link rel="stylesheet" href="assets/bayis.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="page">
+
+<nav class="navbar" data-bs-theme="dark" style="background-color: var(--dark-bg);">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="https://www.bayis.co.uk/">
+      <img src="assets/img/BayInfoLogo_narrow.png" alt="Bay Information Systems" height="40">
+    </a>
+    <a class="navbar-text" href="./">Ward Map</a>
+  </div>
+</nav>
+
+<main class="page">
+  <h1>Data</h1>
+  <p>
+    Every figure and boundary on the map comes from the sources below,
+    and all of them are openly licensed. The pipeline that turns them
+    into the map's files is in the
+    <a href="https://github.com/bayinfosys/wardmap">wardmap repository on GitHub</a>,
+    and can be rerun from the same downloads.
+  </p>
+
+  <h2>Data</h2>
+
+  <section class="source">
+    <h3>Electoral wards</h3>
+    <dl>
+      <dt>Publisher</dt><dd>Welsh Government, DataMapWales</dd>
+      <dt>Used for</dt><dd>The ward boundaries of May 2022: the inside or outside check, and the wards drawn on the map</dd>
+      <dt>Download</dt><dd><a href="https://datamap.gov.wales/layers/geonode:electoral_wards_wales_may_2022">Electoral Wards Wales (May 2022)</a></dd>
+      <dt>Licence</dt><dd><a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a></dd>
+      <dt>Attribution</dt><dd>Contains OS data (c) Crown copyright and database right.</dd>
+    </dl>
+  </section>
+
+  <section class="source">
+    <h3>Local authorities</h3>
+    <dl>
+      <dt>Publisher</dt><dd>Welsh Government, DataMapWales</dd>
+      <dt>Used for</dt><dd>The outlines of the 22 local authorities, drawn when zoomed out</dd>
+      <dt>Download</dt><dd><a href="https://datamap.gov.wales/layers/geonode:localauthorities_hwm">Local Authorities - High Water mark</a></dd>
+      <dt>Licence</dt><dd><a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a></dd>
+      <dt>Attribution</dt><dd>Contains OS data (c) Crown copyright and database right.</dd>
+    </dl>
+  </section>
+
+  <section class="source">
+    <h3>Census 2021: usual residents</h3>
+    <dl>
+      <dt>Publisher</dt><dd>Office for National Statistics, via Nomis</dd>
+      <dt>Used for</dt><dd>Each ward's population figures (table TS001), on the May 2022 wards</dd>
+      <dt>Download</dt><dd><a href="https://www.nomisweb.co.uk/">Nomis</a> (table TS001, by 2022 ward); also <a href="https://www.ons.gov.uk/datasets/TS001">TS001 on the ONS website</a></dd>
+      <dt>Licence</dt><dd><a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a></dd>
+      <dt>Attribution</dt><dd>Source: Office for National Statistics licensed under the Open Government Licence v3.0.</dd>
+    </dl>
+  </section>
+
+  <h2>Services</h2>
+
+  <section class="source">
+    <h3>OpenStreetMap map tiles</h3>
+    <dl>
+      <dt>Publisher</dt><dd>OpenStreetMap Foundation</dd>
+      <dt>Used for</dt><dd>The background map</dd>
+      <dt>Terms</dt><dd><a href="https://operations.osmfoundation.org/policies/tiles/">Tile usage policy</a></dd>
+      <dt>Licence</dt><dd>Map data: <a href="https://opendatacommons.org/licenses/odbl/">Open Data Commons Open Database License</a></dd>
+      <dt>Attribution</dt><dd><a href="https://www.openstreetmap.org/copyright">(c) OpenStreetMap contributors</a></dd>
+    </dl>
+  </section>
+
+  <section class="source">
+    <h3>Nominatim</h3>
+    <dl>
+      <dt>Publisher</dt><dd>OpenStreetMap Foundation</dd>
+      <dt>Used for</dt><dd>Finding an address typed into the search box</dd>
+      <dt>Terms</dt><dd><a href="https://operations.osmfoundation.org/policies/nominatim/">Nominatim usage policy</a></dd>
+      <dt>Licence</dt><dd>Map data: <a href="https://opendatacommons.org/licenses/odbl/">Open Data Commons Open Database License</a></dd>
+      <dt>Attribution</dt><dd><a href="https://www.openstreetmap.org/copyright">(c) OpenStreetMap contributors</a></dd>
+    </dl>
+  </section>
+
+  <section class="source">
+    <h3>postcodes.io</h3>
+    <dl>
+      <dt>Publisher</dt><dd>Ideal Postcodes</dd>
+      <dt>Used for</dt><dd>Finding a postcode typed into the search box</dd>
+      <dt>Terms</dt><dd><a href="https://postcodes.io/about">About postcodes.io</a>: built on the ONS Postcode Directory and OS Open Names</dd>
+      <dt>Licence</dt><dd>Postcode data: OS OpenData licence; the service: MIT</dd>
+      <dt>Attribution</dt><dd>
+        Contains Ordnance Survey data (c) Crown copyright and database right.
+        Contains Royal Mail data (c) Royal Mail copyright and database right.
+        Contains National Statistics data (c) Crown copyright and database right.
+      </dd>
+    </dl>
+  </section>
+
+  <h2>Software</h2>
+
+  <section class="source">
+    <h3>Leaflet 1.9.4</h3>
+    <dl>
+      <dt>Used for</dt><dd>Drawing the map</dd>
+      <dt>Licence</dt><dd><a href="assets/vendor/leaflet/LICENSE">BSD-2-Clause</a></dd>
+    </dl>
+  </section>
+
+  <section class="source">
+    <h3>Bootstrap 5.3.0</h3>
+    <dl>
+      <dt>Used for</dt><dd>The page's base styles</dd>
+      <dt>Licence</dt><dd><a href="assets/vendor/bootstrap/LICENSE">MIT</a></dd>
+    </dl>
+  </section>
+</main>
+
+<footer id="siteFooter" class="site-footer"></footer>
+
+<script src="https://www.clientlog.bayis.co.uk/clientlog.js"></script>
+<script type="module" src="assets/js/analytics.js"></script>
+<script type="module" src="assets/js/page.js"></script>
+</body>
+</html>

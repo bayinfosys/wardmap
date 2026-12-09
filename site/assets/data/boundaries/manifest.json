@@ -280,6 +280,7 @@
       "vintages": {
         "2022-05": {
           "label": "May 2022",
+          "source": "Welsh Government, DataMapWales: Local Authorities - High Water mark. Open Government Licence v3.0. Contains OS data (c) Crown copyright and database right.",
           "file": "authorities/2022-05/wales.json"
         }
       }

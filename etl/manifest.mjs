@@ -154,6 +154,7 @@ manifest.layers.wards.vintages[vintage] = {
 manifest.layers.authorities = manifest.layers.authorities || { label: 'Local authorities', vintages: {} };
 manifest.layers.authorities.vintages[vintage] = {
   label: vintageLabel,
+  source: 'Welsh Government, DataMapWales: Local Authorities - High Water mark. Open Government Licence v3.0. Contains OS data (c) Crown copyright and database right.',
   file: 'authorities/' + vintage + '/wales.json'
 };
 

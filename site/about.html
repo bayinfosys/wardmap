@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About | Ward Map | Bay Information Systems</title>
+<meta name="description" content="What Ward Map is for, what it does not do, how it works and who made it.">
+
+<link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css">
+<link rel="icon" href="assets/img/BayInfoLogo_square.png">
+<link rel="stylesheet" href="assets/bayis.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="page">
+
+<nav class="navbar" data-bs-theme="dark" style="background-color: var(--dark-bg);">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="https://www.bayis.co.uk/">
+      <img src="assets/img/BayInfoLogo_narrow.png" alt="Bay Information Systems" height="40">
+    </a>
+    <a class="navbar-text" href="./">Ward Map</a>
+  </div>
+</nav>
+
+<main class="page">
+  <h1>About Ward Map</h1>
+
+  <h2>What it is</h2>
+  <p>
+    Ward Map shows published data about Wales, ward by ward. Electoral
+    wards are the unit because they are public and familiar: each one
+    elects councillors, and most people know which one they live in.
+  </p>
+  <p>Working now:</p>
+  <ul>
+    <li>
+      an inside or outside check: type a postcode or address, or click
+      the map, and see whether the place falls inside a named group of
+      wards, and how far it is from the group's edge
+    </li>
+    <li>each ward's figures from the 2021 Census</li>
+    <li>colouring the wards of the map by one of those figures</li>
+  </ul>
+  <p>Planned:</p>
+  <ul>
+    <li>any group of wards, chosen on the map or from a chart, with the same check and totals</li>
+    <li>charts of any measure, linked to the map, so picking a range lights up its wards</li>
+    <li>the whole view in a link, to share or bookmark</li>
+    <li>more data: households, jobs, business property, house prices, energy</li>
+  </ul>
+
+  <h2>What it does not do</h2>
+  <p>
+    Ward Map presents data; it does not interpret it. There are no
+    rankings, no "best" or "worst" areas, no scores made by combining
+    measures, and no commentary. Colour scales run from light to dark,
+    for less to more, never from good to bad. Beside each figure the map
+    shows what it is: its source, its date, and how it was fitted to
+    wards. Comparisons are yours to make and to share.
+  </p>
+
+  <h2>How it works</h2>
+  <p>
+    There is no server behind the map. The page and its data are plain
+    files, and everything happens in your browser. The data comes from
+    official sources, and is turned into the map's files offline by a
+    pipeline that checks it and refuses to publish anything that fails.
+    The pipeline, the page and the plans for both are public, in the
+    <a href="https://github.com/bayinfosys/wardmap">wardmap repository on GitHub</a>.
+    The <a href="data.html">Data page</a> lists every source, with its
+    licence and where to download it, and the
+    <a href="privacy.html">Privacy page</a> says what the site records
+    and which outside services it uses.
+  </p>
+
+  <h2>Who made it</h2>
+  <p>
+    <a href="https://www.bayis.co.uk/">Bay Information Systems</a> built
+    Ward Map, first for a local charity that needed to know whether
+    addresses fell inside the Ancient Parish of Hawarden.
+  </p>
+</main>
+
+<footer id="siteFooter" class="site-footer"></footer>
+
+<script src="https://www.clientlog.bayis.co.uk/clientlog.js"></script>
+<script type="module" src="assets/js/analytics.js"></script>
+<script type="module" src="assets/js/page.js"></script>
+</body>
+</html>

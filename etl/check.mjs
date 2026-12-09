@@ -75,6 +75,14 @@ const recodedFrom = new Map(readCsv(mappingsPath).records.map(r => [r.from_code,
 const exampleCode = groups && groups.groups[groups.default] ? groups.groups[groups.default].wards[0].code : null;
 const report = [];
 
+// Every layer's every vintage names its source: the page shows it, and
+// the Data page lists it (workplans/PRINCIPLES.md).
+for (const [layerId, layer] of Object.entries(manifest.layers)) {
+  for (const [vintage, v] of Object.entries(layer.vintages || {})) {
+    if (typeof v.source !== 'string' || !v.source.trim()) fail(layerId + ' ' + vintage + ': no source in the manifest');
+  }
+}
+
 for (const [vintage, entry] of Object.entries(manifest.layers.wards.vintages).sort()) {
   const seen = new Map(); // ward code -> authority code
   let wards = 0, positions = 0, bytes = 0;

@@ -11,6 +11,20 @@ export function vintageEntry(manifest, layer, vintage) {
   return v;
 }
 
+// The sources of every boundary layer drawn at a vintage, for the map's
+// boundary note: each layer that has the vintage, in manifest order,
+// each distinct source once. A layer without the vintage, or without a
+// source, adds nothing; etl/check.mjs refuses a vintage with no source,
+// so the page never has to.
+export function boundarySources(manifest, vintage) {
+  const sources = [];
+  for (const layer of Object.values(manifest.layers)) {
+    const v = layer.vintages && layer.vintages[vintage];
+    if (v && v.source && !sources.includes(v.source)) sources.push(v.source);
+  }
+  return sources;
+}
+
 export function vintagesOf(manifest, layer) {
   const vintages = manifest.layers[layer].vintages;
   return Object.keys(vintages).sort().reverse().map(id => ({ id: id, label: vintages[id].label }));

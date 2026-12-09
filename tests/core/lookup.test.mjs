@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  vintageEntry, vintagesOf, authoritiesAt, authoritiesInView, wardAt
+  vintageEntry, vintagesOf, authoritiesAt, authoritiesInView, wardAt, boundarySources
 } from '../../site/assets/js/core/lookup.js';
 import { pointInGeometry } from '../../site/assets/js/core/geometry.js';
 import { fixtureAuthority, ward, MANIFEST, A, B, C } from '../helpers/fixture.mjs';
@@ -58,4 +58,27 @@ test('wardAt: a point on a shared edge lands in exactly one ward', () => {
   const inB = pointInGeometry(1, 0.5, ward(fixture, B).geometry);
   assert.equal(inA !== inB, true, 'in A: ' + inA + ', in B: ' + inB);
   assert.notEqual(wardAt(fixture, 1, 0.5), null);
+});
+
+// The map's boundary note names where every drawn boundary comes from.
+const SOURCED = {
+  layers: {
+    wards: { vintages: { '2022-05': { source: 'Wards source' }, '2021-02': { source: 'Old wards source' } } },
+    authorities: { vintages: { '2022-05': { source: 'Authorities source' } } }
+  }
+};
+
+test('boundarySources: every layer at the vintage, in manifest order', () => {
+  assert.deepEqual(boundarySources(SOURCED, '2022-05'), ['Wards source', 'Authorities source']);
+});
+
+test('boundarySources: a source shared by two layers is named once', () => {
+  const same = { layers: { wards: { vintages: { v: { source: 'S' } } }, authorities: { vintages: { v: { source: 'S' } } } } };
+  assert.deepEqual(boundarySources(same, 'v'), ['S']);
+});
+
+test('boundarySources: a layer without the vintage, or without a source, adds nothing', () => {
+  assert.deepEqual(boundarySources(SOURCED, '2021-02'), ['Old wards source']);
+  assert.deepEqual(boundarySources(MANIFEST, '2022-05'), []);
+  assert.deepEqual(boundarySources(SOURCED, '1999-01'), []);
 });

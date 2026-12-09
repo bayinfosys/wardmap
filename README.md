@@ -120,22 +120,46 @@ keeping the whole view in a link, and running with no server.
    outline stays. Wards are drawn from zoom 11, or within the group's
    authorities.
 
+Every page ends with the same footer, built by
+`site/assets/js/render/footer.js` into an empty
+`<footer id="siteFooter">`: About, Data, Privacy and www.bayis.co.uk,
+"(c) <year> Bay Information Systems", and the deployed version from
+`site/version.json` (written by the pages workflow), linked to its
+commit on GitHub. Without that file, as under `make serve`, or with a
+bad one, the version says "latest" and the year is the browser's.
+
 ## Layout
 
 ```text
 site/                              everything GitHub Pages publishes
-site/index.html                    the page
+site/index.html                    the map page
+site/about.html                    About: what it is, what it does not
+                                   do, how it works, who made it
+site/data.html                     Data: every source, with its
+                                   licence, attribution and download
+site/privacy.html                  Privacy: outside services, what is
+                                   recorded, no cookies
+site/version.json                  the deployed version, written by the
+                                   pages workflow (not committed)
 site/CNAME                         wardmap.bayis.co.uk
 site/assets/bayis.css              corporate styles, copied from bayis.co.uk
 site/assets/style.css              app layout and map colours
 site/assets/img/                   logos
-site/assets/js/main.js             UI wiring only
+site/assets/js/main.js             UI wiring only, for the map page
+site/assets/js/page.js             entry module for document pages
+site/assets/js/analytics.js        clientlog set-up and logEvent, for
+                                   every page
 site/assets/js/core/               pure maths and queries, no DOM, no fetch
+site/assets/js/core/analytics.js   whether analytics may record
+site/assets/js/core/version.js     the footer's version label and link
+site/assets/js/load/version.js     version.json, once; null if absent
+site/assets/js/render/footer.js    the footer, and its one link list
 site/assets/js/load/               fetch + prepare data files, cached
 site/assets/js/geocode/            postcodes.io and Nominatim clients
 site/assets/js/render/             all Leaflet calls; <template> filling
 site/assets/js/state/state.js      the only mutable state
 site/assets/vendor/leaflet/        pinned Leaflet 1.9.4 ES module build
+site/assets/vendor/bootstrap/      pinned Bootstrap 5.3.0 stylesheet
 site/assets/data/groups.json       checked copy of the groups (ETL)
 site/assets/data/boundaries/       built boundary files (committed)
 site/assets/data/datasets/         built datasets, one JSON file per
@@ -161,6 +185,11 @@ build/                             local outputs, such as the tabular
 workplans/                         planned work (workplan)
 ```
 
+Document pages (`about.html` and those after it) share one layout: the
+map page's navbar, with "Ward Map" linking back to the map, then
+`<main class="page">` in a `<body class="page">`, styled in
+`style.css`, then `analytics.js` and `page.js`.
+
 ## Time layers
 
 Boundaries are stored per layer, per vintage, per local authority:
@@ -184,7 +213,7 @@ Everything that needs npm runs in the ETL container (`etl/`, built from
 make etl-image       # build the ETL container (data and vendor do this)
 make data            # source/2022-05 -> site/assets/data/boundaries,
                      # then source/census -> site/assets/data/datasets
-make vendor          # refresh site/assets/vendor/leaflet (pinned)
+make vendor          # refresh site/assets/vendor (Leaflet, Bootstrap; pinned)
 make serve           # site/ on http://localhost:8000
 ```
 
@@ -208,12 +237,13 @@ The last step, `etl/check.mjs`, reads back what the page will read and
 checks it: ward counts and file sizes against the manifest, every ward
 code once, closed rings, every coordinate inside Wales (a missed
 reprojection or swapped axes fails here), and the authorities overview
-against the manifest, and that no code the mappings file recodes is left
-in the files. It also resolves the points in
-`etl/definitions/landmarks.json` to wards with the page's own lookup
-code (`site/assets/js/core`), and fails if any lands somewhere else. It
-prints a short report with an example record; any failure fails `make
-data`. Run it alone with `etl/run.sh check` in the container.
+against the manifest, that every layer's vintage names its source, and
+that no code the mappings file recodes is left in the files. It also
+resolves the points in `etl/definitions/landmarks.json` to wards with
+the page's own lookup code (`site/assets/js/core`), and fails if any
+lands somewhere else. It prints a short report with an example record;
+any failure fails `make data`. Run it alone with `etl/run.sh check` in
+the container.
 
 A landmark pins today's answer, not surveyed truth: add one with a
 point, the ward code and name it resolves to now (or `null` for outside
@@ -344,8 +374,10 @@ make test            # build docker/test.Dockerfile, run tests/**/*.test.mjs;
                      # then build docker/tabular.Dockerfile, run tests/tabular
 ```
 
-The container gets `site/assets/js` and `tests/` read-only, at the same
-relative paths as in the repository, and runs as the calling user. A run
+The container gets `site/` and `tests/` read-only, at the same relative
+paths as in the repository, and runs as the calling user; the footer's
+tests read the pages in `site/` to check every page has the footer and
+every footer link has a page. A run
 that finds no test files fails. Not tested here: the render functions
 that need a DOM, and the Leaflet map in `site/assets/js/render/map.js`.
 
@@ -398,7 +430,11 @@ make venv                       # .venv with workplan, pinned in requirements-de
 
 `.github/workflows/pages.yml` publishes `site/`, and only `site/`, to
 GitHub Pages on every push to `main` (or by hand from the Actions tab).
-There is no build step: the committed files are served as they are.
+The committed files are served as they are. The workflow adds one
+file, `site/version.json`, holding the deployed commit's `git describe`,
+hash and date, for the footer; it changes nothing else in `site/`, and
+the file is never committed. Under `make serve` there is no
+`version.json`, and the footer says "latest".
 
 One-time settings: Settings, Pages, Source: **GitHub Actions**, with the
 custom domain `wardmap.bayis.co.uk` kept there. `site/CNAME` records the
@@ -406,14 +442,45 @@ domain alongside the site.
 
 ## Attribution
 
-- Ward and authority boundaries: Welsh Government, DataMapWales. Open
-  Government Licence v3.0. Contains OS data (c) Crown copyright and
-  database right.
+`site/data.html` holds the full list, with licences and download
+links, including the services and software; this list and that page
+change together.
+
+- Ward and authority boundaries: Welsh Government, DataMapWales
+  (Electoral Wards Wales, May 2022; Local Authorities - High Water
+  mark). Open Government Licence v3.0. Contains OS data (c) Crown
+  copyright and database right.
 - Census 2021 figures: Source: Office for National Statistics licensed
   under the Open Government Licence v3.0, via Nomis.
 - Map tiles: (c) OpenStreetMap contributors.
 - Leaflet: BSD-2-Clause, see `site/assets/vendor/leaflet/LICENSE`.
+- Bootstrap: MIT, see `site/assets/vendor/bootstrap/LICENSE`.
 
-clientlog records page views and the kind and outcome of each check
-(`source`, `inside`, `near_boundary`). It never records postcodes,
-addresses or coordinates.
+## Analytics
+
+The site uses clientlog, Bay Information Systems' own event logging,
+set up once in `site/assets/js/analytics.js`. `site/privacy.html` says
+the same for visitors, in plain words; the two change together.
+
+- **What clientlog records by itself:** page views (with the
+  referrer), page exits (time on page and deepest scroll), scroll
+  milestones, and clicks on links and buttons (the element's tag, id,
+  href and up to 100 characters of its text). Every event carries the
+  page path and the full query string.
+- **What wardmap adds:** `wardmap_view` with the group shown
+  (`group`), and `wardmap_check` with the kind of lookup and its
+  outcome (`source`, `inside`, `near_boundary`).
+- **What it never records:** a postcode, address or coordinate, typed
+  or found. The page URL and the text of links and buttons never hold
+  one (`workplans/PRINCIPLES.md`), because both are sent.
+- **IP addresses:** the clientlog service uses the visitor's IP
+  address to enrich each event, and does not store it.
+- **Cookies and storage:** wardmap sets no cookies and keeps nothing
+  in browser storage. clientlog keeps one random session id in
+  `sessionStorage` (`clientlog-session-id`), so events from one tab can
+  be grouped; it ends when the tab closes. That is storage on the
+  visitor's device under PECR, covered by the statistics exemption
+  added by the Data (Use and Access) Act 2025, which needs a clear
+  notice and a simple way to object.
+- **Turning it off:** a browser that sends Do Not Track or Global
+  Privacy Control records nothing; `analytics.js` creates no logger.

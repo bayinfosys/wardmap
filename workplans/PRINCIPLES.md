@@ -23,6 +23,9 @@ Every task and every review holds to these.
 - all Leaflet calls live in site/assets/js/render/map.js
 - values from outside services reach the page through `textContent`,
   never as HTML
+- the site uses only openly licensed data (the Open Government
+  Licence or another open licence), and the Data page lists every
+  source
 - every boundary file and dataset records its source, licence and
   vintage, and the page shows them
 - a check that fails stops the build or the page loudly; data is never
@@ -30,4 +33,10 @@ Every task and every review holds to these.
 - simplification of boundaries is stated in metres, and an
   inside/outside answer only ever uses the detailed files
 - analytics never record postcodes, addresses or coordinates
+- the site sets no cookies, and loads nothing by a request that can set
+  one; its only browser storage is clientlog's per-tab session id
+- the page URL never holds a postcode, address or coordinate, because
+  analytics send the full query string
+- the text of a link, button or `[data-clientlog]` element never holds
+  one, because analytics send the text of clicked links and buttons
 - British English, ASCII only, in code, comments and documents

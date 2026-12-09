@@ -158,6 +158,55 @@ body { display: flex; flex-direction: column; }
 
 /* ---- small screens: map on top, panel below ---- */
 
+/* The footer every page ends with (render/footer.js). One line on wide
+   screens; on the map page #app takes the height that is left. */
+.site-footer {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.25rem;
+  min-height: 2rem;
+  padding: 0.25rem 1rem;
+  background: var(--dark-bg);
+  color: var(--light-bg);
+  font-size: 0.8rem;
+}
+.site-footer a { color: var(--light-bg); }
+.site-footer__links { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.site-footer__version { margin-left: auto; opacity: 0.8; }
+
+/* Document pages (about.html and the like): body.page, a readable
+   measure, normal scrolling. The map page's rules above are untouched. */
+body.page { height: auto; min-height: 100%; }
+main.page {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+  line-height: 1.6;
+}
+main.page h1 { font-size: 1.9rem; margin-bottom: 1.5rem; }
+main.page h2 { font-size: 1.3rem; margin-top: 2rem; }
+main.page li { margin-bottom: 0.35rem; }
+main.page .page-date { color: #666; font-size: 0.9rem; }
+main.page h3 { font-size: 1.1rem; margin-top: 1.5rem; }
+main.page .source dl {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 0.2rem 1rem;
+  margin: 0;
+}
+main.page .source dt { font-weight: 600; }
+main.page .source dd { margin: 0; }
+@media (max-width: 760px) {
+  main.page .source dl { grid-template-columns: 1fr; }
+  main.page .source dd { margin-bottom: 0.4rem; }
+}
+nav a.navbar-text { color: var(--light-bg); text-decoration: none; }
+nav a.navbar-text:hover { text-decoration: underline; }
+
 @media (max-width: 760px) {
   #app { grid-template-columns: 1fr; grid-template-rows: 55vh auto; }
   #map { order: -1; }

@@ -3,6 +3,7 @@
   "private": true,
   "description": "ETL tools for wardmap. Runs inside the ETL container only; the site itself has no npm dependencies.",
   "dependencies": {
+    "bootstrap": "5.3.0",
     "leaflet": "1.9.4",
     "mapshaper": "0.8.17"
   }

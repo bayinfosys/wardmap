@@ -7,6 +7,9 @@ source/census/
 build/
 etl/node_modules/
 
+# Written by the pages workflow at deploy time, never committed
+site/version.json
+
 # Python tools (workplan)
 .venv/
 workplans/*/*/output.patch

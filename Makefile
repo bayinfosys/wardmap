@@ -8,7 +8,7 @@
 #                              check everything written, then run the
 #                              tabular ETL (make tabular)
 #   make data VINTAGE=2021-02  add another time layer from source/2021-02
-#   make vendor                refresh site/assets/vendor/leaflet
+#   make vendor                refresh site/assets/vendor (Leaflet, Bootstrap)
 #   make serve                 local preview of site/ on http://localhost:8000
 #   make venv                  .venv with workplan (requirements-dev.txt)
 #   make test-image            build the test container image
@@ -71,11 +71,12 @@ tabular: tabular-image
 	  python3 etl/tabular/run.py --source source/census --out build/tabular \
 	    --site site/assets/data/datasets
 
-# The modules and the tests, read-only, at their repository paths. Python
+# The site and the tests, read-only, at their repository paths (the JS
+# tests read site/*.html as well as the modules). Python
 # fails a run that finds no tests (exit 5), as the JS container does.
 test: test-image tabular-image
 	docker run --rm -u $(shell id -u):$(shell id -g) \
-	  -v "$(CURDIR)/site/assets/js":/work/site/assets/js:ro \
+	  -v "$(CURDIR)/site":/work/site:ro \
 	  -v "$(CURDIR)/tests":/work/tests:ro \
 	  $(TEST_IMAGE)
 	docker run --rm -u $(shell id -u):$(shell id -g) \
