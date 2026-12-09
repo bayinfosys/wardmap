@@ -248,3 +248,38 @@ that names it.
 - workplans/config.toml (`parent`), the pages workflow trigger, and the
   github-pages environment's deployment branch rule
 - the README, the principles and any other document that says main
+
+## Tests as documentation
+
+The tests explain the project to someone who has lost all context: what
+each part promises, what it refuses, and the product decisions behind
+the page, each pinned by a test whose name states the rule. A reader
+starts at tests/README.md and can find, for any behaviour, the test
+that fixes it.
+
+- tests/README.md: how to read and run the tests; a map from each
+  product rule and each module to the tests that pin it; the fixtures
+  and why each is the size it is; the conventions below; what is not
+  tested, and why
+- conventions, applied to every test file: a header naming the module,
+  what it promises and what it refuses; one rule per test, its name a
+  sentence stating the rule; a test for each misuse the module refuses
+- product decisions out of main.js into a core module, each with a
+  named test: a check's verdict (inside, outside, near the boundary
+  under 50 m), that a group answers only on its own ward vintage, the
+  zoom from which wards are drawn, what a point outside Wales shows,
+  and the fields a check logs (never a postcode, address or
+  coordinate); main.js keeps only the wiring
+- the boundary ETL tested: the pure parts of etl/manifest.mjs,
+  check.mjs, groups.mjs and csv.mjs in modules with tests under
+  tests/etl, on a small fixture, including each refusal check.mjs
+  makes; run by `make test`
+- contract tests on the committed data: the boundary manifest, the
+  groups and the dataset manifest and files are read as published and
+  their shapes checked, so the formats the ETL writes and the page
+  reads are described, and held, in one place
+- the hooks in workplans/config.toml: `make test` after each patch
+  apply, `make check` (the full rebuild) before merge; README.md
+  (Testing) says why
+
+The render functions and the Leaflet map stay with Browser tests.
