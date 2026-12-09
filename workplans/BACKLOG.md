@@ -79,6 +79,30 @@ text.
 
 Depends: ward-selection
 
+## Panel polish
+
+The two columns are easier to open and close, opening Explore no
+longer moves the map, and a found place can be cleared.
+
+- a column's whole header, and the whole strip when it is collapsed,
+  opens or collapses it, as Data and Groups do
+- Explore opens over the map instead of narrowing it; fitting a group
+  and centring a found place allow for it while it is open
+- Escape, or a clear button on the ward card, removes the pin, the
+  highlight and the cards, and leaves the group as it is
+
+## Small screens
+
+Below 760 px the page keeps the map in view: Find and Explore float
+over the map as panels that stop short of the bottom, either or both
+collapsed to reveal the map, one open at a time for interaction.
+
+- the two columns as overlays on narrow screens, not stacked under
+  the map
+- tested at phone widths in the browser tests
+
+Depends: panel-polish
+
 ## Find section
 
 Looking up a postcode, an address or a map point shows the ward and
