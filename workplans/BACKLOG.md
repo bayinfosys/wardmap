@@ -31,22 +31,33 @@ total for each measure by the measure's own rule.
   showing a number
 - core functions for the totals, with tests
 - the table updates when the group, dataset or vintage changes
+- it sits in the Groups section of the Explore column, under the
+  group's details
 
-Depends: group-registry
+Depends: two-column-panel
 
 ## Ward selection
 
 A user selects wards on the map, and the page treats the selection as
 it treats a group: outline, inside/outside check and figures.
 
-- a selection mode in which a click adds or removes a ward, rather
-  than dropping the pin; the outline, check and figures update as it
-  changes; a clear button
+A map click has two modes. Normally it finds: it drops the pin, shows
+the ward, and gives the verdict when a group is selected, so checking
+inside or outside is not a mode of its own. In selection mode it adds
+or removes the ward under it, and drops no pin. Selection mode is
+entered and left only by an explicit control in the Groups section,
+and is shown on the map while it lasts.
+
+- a "Select wards" button in the Groups section starts selection
+  mode, from the selected group's wards or from none; "Done" or Escape
+  ends it; the map shows a banner and a crosshair cursor meanwhile
+- in selection mode a click adds or removes a ward; the outline,
+  check and figures update as it changes; a clear button
 - `?ward=<code>` selects one ward
 - when the selection's id matches a group in the registry, the page
   names that group
 
-Depends: group-registry, group-figures
+Depends: two-column-panel
 
 ## Group submission
 
@@ -68,36 +79,46 @@ text.
 
 Depends: ward-selection
 
-## Browser panel
+## Two-column panel
 
-The page becomes a browser of ward-level data rather than a single
-boundary checker: the left panel holds Area, Data, Summary, Find and
-Time sections, and the Hawarden check is one group in it.
+The panel splits into two columns, each collapsible to give the map
+the room. Find is the first, always there: a lookup leads to a ward,
+and the inside/outside verdict follows the ward's figures only when a
+group is selected. Explore is the second: data exploration first and
+groups second, each a section that can be collapsed and ignored. The
+"Boundary checker" label goes: checking is what the page does when a
+group is selected, not its title.
 
-- the panel's sections as templates in site/index.html, each filled by
-  its own render module; sections with nothing to show stay hidden
-- Area holds the group drop-down, Data the dataset and measure
-  pickers, Summary the group's figures, Find the postcode and address
-  lookup, Time the boundary date
-- the selected group or ward, dataset, measure and date are kept in
-  the URL as separate keys (`group`, `ward`, `colour`, `vintage`), so
-  a view can be shared as a link
-- the layout still works on a phone: map above, panel below
-
-Depends: group-registry
+- Find, top to bottom: postcode or address; the ward card (ward,
+  authority, how it was located), the same with or without a group;
+  the ward's figures; then the verdict card (inside or outside, the
+  distance to the boundary, the group's note) only when a group is
+  selected; the boundary sources at the foot
+- Explore, top to bottom: a Data section (colour wards by a measure,
+  the boundary date) and a Groups section (the group drop-down, the
+  group's name, organisation and ward count), each collapsible
+- the legend moves onto the map, as a control in a corner, so the
+  colours keep their key with the panel collapsed
+- Explore starts closed; its open control appears once a ward or a
+  group is highlighted, from a lookup, a map click or `?group=`
+- each column collapses to a thin strip with a control to reopen it;
+  nothing about it is saved or put in the URL
+- small screens are left for later; the page still works under
+  760 px as it does now, map above panel
 
 ## Find section
 
 Looking up a postcode, an address or a map point shows the ward and
 every group that contains it, not only inside or outside one group.
-The Find section is the lookup and its result, in the panel.
+The Find section is the lookup and its result, the panel's first
+column.
 
 - the result lists each group the ward belongs to, with the distance
   to that group's boundary
 - the selected group keeps its inside/outside verdict at the top
 - the near-boundary and postcode notes stay as they are
 
-Depends: group-registry
+Depends: two-column-panel
 
 ## Authority groups
 
@@ -108,7 +129,18 @@ rather than written by hand.
   registry format, with its organisation the boundary source
 - the drop-down shows them apart from the submitted groups
 
-Depends: group-registry
+## View in links
+
+The rest of the view joins the group in the URL, so a view can be
+shared or bookmarked as it is seen.
+
+- the measure the wards are coloured by and the boundary date are
+  kept in the URL as separate keys (`colour`, `vintage`), beside
+  `group`, through history.replaceState
+- each is read on load and checked like `?group=`: an unknown value
+  shows an error naming it
+
+Depends: two-column-panel
 
 ## Second vintage
 
