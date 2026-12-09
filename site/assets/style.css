@@ -38,13 +38,14 @@ body { display: flex; flex-direction: column; }
   background: var(--flat-bg);
 }
 
-#panel h1 {
-  font-size: 1.4rem;
-  line-height: 1.25;
+/* The group drop-down stands where the group's name was, at its size. */
+#panel .group-select {
+  font-size: 1.25rem;
   margin: 0.25rem 0 1rem;
 }
 
 .panel-label {
+  display: block;
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;

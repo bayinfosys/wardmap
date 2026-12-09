@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Entry point for the ETL container.
 #   run.sh boundaries <vintage>   e.g. boundaries 2022-05
-#   run.sh groups                 check etl/definitions/groups.json, copy it
+#   run.sh groups                 check groups/, publish site/assets/data/groups/
 #   run.sh check                  read back site/assets/data, check, report
 #   run.sh vendor                 copy Leaflet and Bootstrap into site/assets/vendor/
 set -euo pipefail

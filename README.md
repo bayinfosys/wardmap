@@ -30,8 +30,9 @@ keys.
   to the map: pick a range on a chart and its wards light up; pick
   wards and their spread shows against the rest of Wales.
 - **Share and keep.** The whole view - selection, measures, ranges -
-  fits in a link, for sharing or bookmarking. Selections can be saved
-  in the browser, written only when the user saves one.
+  fits in a link, for sharing or bookmarking. A link names a group or a
+  ward by its public identifier, each under its own key
+  (`?group=<id>`); nothing is saved in the browser.
 - **Economic topics.** Population and households from the census; what
   is made in an area (jobs by industry, business floorspace, output,
   energy generation); what is earned and paid (council tax bands, house
@@ -66,7 +67,8 @@ the user's to make and to share.
 ## Status
 
 Working now: the inside/outside check for any named group of wards,
-each ward's Census 2021 figures, and colouring the wards by a measure.
+picked from the drop-down in the panel, each ward's Census 2021
+figures, and colouring the wards by a measure.
 Planned work, as candidate workplans, is in `workplans/BACKLOG.md`.
 
 ## Related services
@@ -98,13 +100,16 @@ keeping the whole view in a link, and running with no server.
    with point-in-polygon.
 3. **Decide** - the ward is inside if the group lists it. The distance to
    the group's outer boundary is shown, with a warning under 50 m, because a
-   postcode is a centre point and may not be the house.
+   postcode is a centre point and may not be the house. With no group
+   chosen (no `?group=`), the page shows all of Wales on the newest ward
+   vintage, and a lookup gives the ward and its authority with no verdict
+   and no distance.
 4. **Figures** - under the result, the ward's figures from every dataset
-   in `site/assets/data/datasets/manifest.json` built on the group's ward
-   vintage (Census 2021 usual residents, for now), each with its source,
-   licence and census day. A ward with no figure says "no value", never
-   zero. The datasets are loaded once, at start-up; a point outside Wales
-   shows no figures.
+   in `site/assets/data/datasets/manifest.json` built on the ward vintage
+   in use, the group's or, with no group, the newest (Census 2021 usual
+   residents, for now), each with its source, licence and census day. A
+   ward with no figure says "no value", never zero. The datasets are
+   loaded once, at start-up; a point outside Wales shows no figures.
 5. **Colour** - "Colour wards by" colours the drawn wards by one measure,
    in five classes, with a legend of the ranges, unit and source. The
    breaks are quantiles across every ward in the dataset, not only those
@@ -151,16 +156,21 @@ site/assets/js/analytics.js        clientlog set-up and logEvent, for
                                    every page
 site/assets/js/core/               pure maths and queries, no DOM, no fetch
 site/assets/js/core/analytics.js   whether analytics may record
+site/assets/js/core/groupid.js     a group's id (MD5 of its wards and
+                                   vintage) and generated alias
+site/assets/js/core/md5.js         MD5, as Web Crypto has none
 site/assets/js/core/version.js     the footer's version label and link
 site/assets/js/load/version.js     version.json, once; null if absent
 site/assets/js/render/footer.js    the footer, and its one link list
+site/assets/js/render/groups.js    the group drop-down's options
 site/assets/js/load/               fetch + prepare data files, cached
 site/assets/js/geocode/            postcodes.io and Nominatim clients
 site/assets/js/render/             all Leaflet calls; <template> filling
 site/assets/js/state/state.js      the only mutable state
 site/assets/vendor/leaflet/        pinned Leaflet 1.9.4 ES module build
 site/assets/vendor/bootstrap/      pinned Bootstrap 5.3.0 stylesheet
-site/assets/data/groups.json       checked copy of the groups (ETL)
+site/assets/data/groups/           the published groups (ETL): index.json
+                                   and one <id>.json per group
 site/assets/data/boundaries/       built boundary files (committed)
 site/assets/data/datasets/         built datasets, one JSON file per
                                    dataset, census and ward vintage,
@@ -168,7 +178,6 @@ site/assets/data/datasets/         built datasets, one JSON file per
 etl/                               the ETL: boundary pipeline, manifest,
                                    group check, Leaflet copy; pinned
                                    npm tools
-etl/definitions/groups.json        named groups of wards, written by hand
 etl/definitions/ward-mappings.csv  ward codes recoded to ONS codes, by hand
 etl/tabular/                       the tabular ETL: layers of SQL in
                                    SQLite, Python standard library only
@@ -176,6 +185,9 @@ docker/etl.Dockerfile              the container the ETL runs in
 docker/test.Dockerfile             the container the JS tests run in
 docker/tabular.Dockerfile          the container the tabular ETL and its
                                    tests run in
+groups/                            the group registry: one file per
+                                   group of wards, named by its id
+                                   (groups/README.md)
 tests/                             JS tests (never published)
 tests/tabular/                     Python tests of the tabular ETL
 docs/datasets.md                   candidate open datasets (notes)
@@ -349,13 +361,22 @@ only `build/` and `site/assets/data/datasets/` writable.
 
 ## Adding a group
 
-Add an entry to `etl/definitions/groups.json` with the wards (`W05...`
-codes and their names) and the authorities they sit in, then run `make
-data`. The ETL checks every ward is in those authorities under that name,
-and refuses to write anything if one is not; otherwise it copies the file
-to `site/assets/data/groups.json`, where the page loads it. The page
-checks again at start-up rather than silently shrinking the boundary.
-Select a group with `?group=<id>`.
+A group is one file in `groups/`, named by its id: the MD5 of its ward
+codes and vintage, so the same wards are never listed twice. The file
+holds the name, organisation, an optional note, the vintage, aliases and
+the ward codes; `groups/README.md` describes it, the id and review. Run
+`make data`: the ETL checks every file (its name is its id, its wards
+are in its vintage, its aliases are its own) and refuses to write
+anything if one fails, naming the file. Otherwise it writes
+`site/assets/data/groups/index.json` and one `<id>.json` per group,
+where the page loads them. The page checks again at start-up rather
+than silently shrinking the boundary.
+
+Pick a group from the drop-down in the panel, or open one with
+`?group=<id or alias>`. Choosing a group sets `?group=<id>` in the URL
+without reloading the page; "All of Wales" removes it. There is no
+default group: without `?group=` the page opens on all of Wales, so
+bookmark the link with the group you use.
 
 ## Testing
 

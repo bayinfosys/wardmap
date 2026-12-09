@@ -4,7 +4,7 @@
 #
 #   make etl-image             build the ETL container image
 #   make data                  rebuild site/assets/data/boundaries from source/2022-05,
-#                              check and copy etl/definitions/groups.json,
+#                              check groups/ and publish site/assets/data/groups,
 #                              check everything written, then run the
 #                              tabular ETL (make tabular)
 #   make data VINTAGE=2021-02  add another time layer from source/2021-02

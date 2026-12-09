@@ -20,37 +20,6 @@ detailed per-authority files stay for lookups and close zoom.
   are coloured at every zoom, not only from the zoom where the
   detailed files load
 
-## Group registry
-
-A group is a named list of wards on one boundary vintage, kept as one
-file per group in groups/ and identified by a hash of its wards, so a
-link names a group rather than describing it and the same wards are
-never listed twice. The page picks any group from a drop-down.
-
-- groups/<id>.json at the repository root: name, organisation,
-  vintage, aliases and wards, the wards as a list of codes only
-  (`"wards": ["W05001573", ...]`); names and authorities are looked up
-- the id is the MD5 of `{"wards": [...], "vintage": "..."}`, the wards
-  sorted, serialised by JSON.stringify with no spaces, as 32 hex
-  characters; computed by a pure module in site/assets/js/core, the
-  one implementation, which the ETL imports; tests with fixed vectors,
-  checked against Node's own MD5
-- the ETL refuses a file whose name is not its id, a ward not in its
-  vintage, a ward listed twice, or an alias used by two groups, and
-  writes site/assets/data/groups/index.json (id, name, organisation,
-  vintage, aliases, ward count, authorities) and one file per group
-- the Ancient Parish of Hawarden moves into groups/, and
-  `?group=hawarden-ancient-parish` still opens it;
-  etl/definitions/groups.json and site/assets/data/groups.json go
-- a drop-down in the panel lists every group by name, its value the
-  id; `?group=` takes an id or an alias
-- the check, outline, fit and highlight follow the selected group,
-  across every authority it spans
-- the principles say the URL holds only public identifiers (group ids
-  and aliases, ward codes, dataset and measure ids), as separate keys;
-  the README's "Share and keep" goal says links name a group or a ward
-  and nothing is saved in the browser
-
 ## Group figures
 
 The panel shows the selected group's wards with their figures, and a

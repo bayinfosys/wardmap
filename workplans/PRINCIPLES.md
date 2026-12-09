@@ -37,6 +37,8 @@ Every task and every review holds to these.
   one; its only browser storage is clientlog's per-tab session id
 - the page URL never holds a postcode, address or coordinate, because
   analytics send the full query string
+- the page URL holds only public identifiers (group ids and aliases,
+  ward codes, dataset and measure ids), each under its own key
 - the text of a link, button or `[data-clientlog]` element never holds
   one, because analytics send the text of clicked links and buttons
 - British English, ASCII only, in code, comments and documents

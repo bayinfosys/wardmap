@@ -1,14 +1,34 @@
 // Tests for site/assets/js/core/groups.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { groupContains, missingWards, groupOutline } from '../../site/assets/js/core/groups.js';
+import { findGroup, groupContains, missingWards, groupOutline } from '../../site/assets/js/core/groups.js';
 import { fixtureAuthority, ward, A, B } from '../helpers/fixture.mjs';
 
 const fixture = fixtureAuthority();
 const GROUP = {
   name: 'Fixture group',
-  wards: [{ code: A, name: 'Ward A' }, { code: B, name: 'Ward B' }]
+  codes: new Set([A, B])
 };
+
+const ID = '7912772636b78bb425b7650581da84e5';
+const INDEX = { groups: [
+  { id: ID, name: 'Ancient Parish of Hawarden', aliases: ['ancient_parish_of_hawarden', 'hawarden-ancient-parish'] }
+] };
+
+test('findGroup: by id', () => {
+  assert.equal(findGroup(INDEX, ID).id, ID);
+});
+
+test('findGroup: by any alias', () => {
+  assert.equal(findGroup(INDEX, 'ancient_parish_of_hawarden').id, ID);
+  assert.equal(findGroup(INDEX, 'hawarden-ancient-parish').id, ID);
+});
+
+test('findGroup: null for anything else', () => {
+  assert.equal(findGroup(INDEX, 'nope'), null);
+  assert.equal(findGroup(INDEX, ID.toUpperCase()), null);
+  assert.equal(findGroup({ groups: [] }, ID), null);
+});
 
 // A segment on the edge A and B share: both ends at longitude 1.
 const onSharedEdge = s => s[0][0] === 1 && s[1][0] === 1;
@@ -22,9 +42,9 @@ test('missingWards: none when all are loaded', () => {
   assert.deepEqual(missingWards(GROUP, [fixture]), []);
 });
 
-test('missingWards: lists a missing ward as "code (name)"', () => {
-  const group = { wards: [...GROUP.wards, { code: 'W05009999', name: 'Nowhere' }] };
-  assert.deepEqual(missingWards(group, [fixture]), ['W05009999 (Nowhere)']);
+test('missingWards: lists the codes of missing wards', () => {
+  const group = { codes: new Set([A, B, 'W05009999']) };
+  assert.deepEqual(missingWards(group, [fixture]), ['W05009999']);
 });
 
 test('groupOutline: A alone is its outer ring and its hole', () => {

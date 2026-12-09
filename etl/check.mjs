@@ -68,11 +68,12 @@ const contains = (outer, inner) =>
   outer[2] >= inner[2] - 1e-6 && outer[3] >= inner[3] - 1e-6;
 
 const manifest = readJson(path.join(boundariesDir, 'manifest.json'));
-const groupsFile = path.join(dataDir, 'groups.json');
-const groups = fs.existsSync(groupsFile) ? readJson(groupsFile) : null;
+const groupsIndex = path.join(dataDir, 'groups', 'index.json');
+const groups = fs.existsSync(groupsIndex) ? readJson(groupsIndex).groups : [];
 // A code the mappings file recodes must never reach the files.
 const recodedFrom = new Map(readCsv(mappingsPath).records.map(r => [r.from_code, r.to_code]));
-const exampleCode = groups && groups.groups[groups.default] ? groups.groups[groups.default].wards[0].code : null;
+// The example ward is the first ward of the first group in the index, if any.
+const exampleCode = groups.length ? readJson(path.join(dataDir, 'groups', groups[0].id + '.json')).wards[0] : null;
 const report = [];
 
 // Every layer's every vintage names its source: the page shows it, and

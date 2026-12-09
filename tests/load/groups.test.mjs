@@ -1,17 +1,33 @@
-// Tests for site/assets/js/load/groups.js, with fetch stubbed.
+// Tests for site/assets/js/load/groups.js, with fetch stubbed. As in
+// datasets.test.mjs, the module caches each URL for the life of the
+// process, so each test uses URLs of its own.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGroups } from '../../site/assets/js/load/groups.js';
+import { loadGroupIndex, loadGroup } from '../../site/assets/js/load/groups.js';
 import { stubFetch } from '../helpers/fetch.mjs';
 
-test('loadGroups: fetches assets/data/groups.json', async () => {
-  const groups = { default: 'g', groups: { g: { name: 'G', wards: [] } } };
-  const calls = stubFetch([{ body: groups }]);
-  assert.deepEqual(await loadGroups(), groups);
-  assert.equal(calls[0].url, 'assets/data/groups.json');
+const INDEX = { groups: [{ id: 'aaaa', name: 'A', organisation: 'O', vintage: '2022-05',
+  aliases: ['a'], wards: 1, authorities: ['W06000005'] }] };
+
+test('loadGroupIndex: a failed request is not cached, a good one is', async () => {
+  const calls = stubFetch([{ status: 404 }, { body: INDEX }]);
+  await assert.rejects(loadGroupIndex(), /Could not load assets\/data\/groups\/index.json \(404\)/);
+  assert.deepEqual(await loadGroupIndex(), INDEX, 'the second call asks again');
+  assert.deepEqual(await loadGroupIndex(), INDEX, 'the third call is served from the cache');
+  assert.deepEqual(calls.map(c => c.url), [
+    'assets/data/groups/index.json',
+    'assets/data/groups/index.json'
+  ]);
 });
 
-test('loadGroups: a failed response', async () => {
+test('loadGroup: fetches assets/data/groups/<id>.json', async () => {
+  const group = { id: 'bbbb', name: 'B', wards: ['W05000001'] };
+  const calls = stubFetch([{ body: group }]);
+  assert.deepEqual(await loadGroup('bbbb'), group);
+  assert.equal(calls[0].url, 'assets/data/groups/bbbb.json');
+});
+
+test('loadGroup: a failed response', async () => {
   stubFetch([{ status: 404 }]);
-  await assert.rejects(loadGroups(), /Could not load assets\/data\/groups.json \(404\)/);
+  await assert.rejects(loadGroup('cccc'), /Could not load assets\/data\/groups\/cccc.json \(404\)/);
 });

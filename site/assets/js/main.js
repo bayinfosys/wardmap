@@ -1,17 +1,18 @@
 // UI wiring only: reads input, calls the load/core modules, hands results
 // to the render modules.
-import { loadGroups } from './load/groups.js';
+import { loadGroupIndex, loadGroup } from './load/groups.js';
 import { appState } from './state/state.js';
 import { loadManifest, loadAuthority, loadOverview } from './load/boundaries.js';
 import { loadDatasetManifest, loadDataset } from './load/datasets.js';
 import { vintageEntry, vintagesOf, authoritiesAt, authoritiesInView, wardAt, boundarySources } from './core/lookup.js';
-import { groupContains, missingWards, groupOutline } from './core/groups.js';
-import { distanceToSegmentsMetres } from './core/geometry.js';
+import { findGroup, groupContains, missingWards, groupOutline } from './core/groups.js';
+import { distanceToSegmentsMetres, bboxUnion } from './core/geometry.js';
 import { entriesFor, quantileBreaks, classOf, classRanges, scaleIndex } from './core/datasets.js';
 import { locate } from './geocode/index.js';
 import { createMapView } from './render/map.js';
 import { renderResult, renderMessage, renderVintages, formatDistance } from './render/result.js';
 import { renderFigures } from './render/figures.js';
+import { renderGroupOptions } from './render/groups.js';
 import { renderColourOptions, renderLegend } from './render/legend.js';
 import { logEvent } from './analytics.js';
 import { loadVersion } from './load/version.js';
@@ -31,6 +32,7 @@ const vintageRow = document.getElementById('vintageRow');
 const colourSelect = document.getElementById('colourBy');
 const colourRow = document.getElementById('colourRow');
 const legendEl = document.getElementById('legend');
+const groupSelect = document.getElementById('group');
 
 const view = createMapView(document.getElementById('map'), {
   onPick: function (lat, lng, how) { checkLocation({ lat: lat, lng: lng, source: how, label: '', serviceWardCode: null }); },
@@ -40,10 +42,17 @@ const view = createMapView(document.getElementById('map'), {
   }
 });
 
+// The ward vintage lookups and datasets use: the group's, or the newest
+// when no group is chosen.
+function lookupVintage() {
+  return appState.group ? appState.group.vintage : vintagesOf(appState.manifest, 'wards')[0].id;
+}
+
 // ---- map layers ----
 
 function isInGroup(wardCode) {
-  return appState.displayVintage === appState.group.vintage && groupContains(appState.group, wardCode);
+  const g = appState.group;
+  return !!g && appState.displayVintage === g.vintage && groupContains(g, wardCode);
 }
 
 async function drawAuthority(code) {
@@ -62,7 +71,8 @@ async function drawTimeLayer() {
   view.showOverview(await loadOverview(appState.manifest, appState.displayVintage));
   view.setOverviewVisible(view.zoom() < WARDS_MIN_ZOOM);
   const entry = vintageEntry(appState.manifest, 'wards', appState.displayVintage);
-  await Promise.all(appState.group.authorities.filter(code => entry.authorities[code]).map(drawAuthority));
+  const groupAuthorities = appState.group ? appState.group.authorities : [];
+  await Promise.all(groupAuthorities.filter(code => entry.authorities[code]).map(drawAuthority));
   if (view.zoom() >= WARDS_MIN_ZOOM) drawWardsInView(view.viewBbox());
 }
 
@@ -104,10 +114,10 @@ function applyColouring() {
 // ---- the check ----
 
 async function findWard(lng, lat) {
-  const g = appState.group;
-  const entry = vintageEntry(appState.manifest, g.layer, g.vintage);
+  const vintage = lookupVintage();
+  const entry = vintageEntry(appState.manifest, 'wards', vintage);
   for (const code of authoritiesAt(entry, lng, lat)) {
-    const authority = await loadAuthority(appState.manifest, g.layer, g.vintage, code);
+    const authority = await loadAuthority(appState.manifest, 'wards', vintage, code);
     const ward = wardAt(authority, lng, lat);
     if (ward) return { ward: ward, authority: authority };
   }
@@ -117,12 +127,14 @@ async function findWard(lng, lat) {
 async function checkLocation(loc) {
   view.setPin(loc.lat, loc.lng);
   const found = await findWard(loc.lng, loc.lat);
+  // With no group there is no verdict and no boundary to be near.
   const g = appState.group;
-  const inside = !!found.ward && groupContains(g, found.ward.code);
-  const distanceM = distanceToSegmentsMetres(loc.lng, loc.lat, appState.outline);
+  const inside = g ? !!found.ward && groupContains(g, found.ward.code) : null;
+  const distanceM = g ? distanceToSegmentsMetres(loc.lng, loc.lat, appState.outline) : null;
+  const near = !!g && distanceM < NEAR_BOUNDARY_M;
 
   const notes = [];
-  if (distanceM < NEAR_BOUNDARY_M) {
+  if (near) {
     notes.push('This point is within ' + formatDistance(distanceM) + ' of the boundary. Drag the pin onto the house itself to be sure.');
   } else if (loc.source === 'postcode') {
     notes.push('A postcode gives its centre point. If the house is near the boundary, drag the pin onto it.');
@@ -130,12 +142,12 @@ async function checkLocation(loc) {
   if (found.ward && loc.serviceWardCode && loc.serviceWardCode !== found.ward.code) {
     notes.push('The postcode service lists this postcode in a different ward, so it may straddle a ward boundary.');
   }
-  if (g.note) notes.push(g.note);
+  if (g && g.note) notes.push(g.note);
 
   view.highlightWard(found.ward ? found.ward.code : null);
   renderResult(resultEl, {
     inside: inside,
-    groupName: g.name,
+    groupName: g ? g.name : null,
     wardName: found.ward ? found.ward.name : null,
     authorityName: found.authority ? found.authority.name : null,
     source: loc.source,
@@ -144,7 +156,7 @@ async function checkLocation(loc) {
     notes: notes
   });
   renderFigures(figuresEl, appState.datasets, found.ward ? found.ward.code : null);
-  logEvent('wardmap_check', { source: loc.source, inside: inside, near_boundary: distanceM < NEAR_BOUNDARY_M });
+  logEvent('wardmap_check', { source: loc.source, inside: inside, near_boundary: near });
 }
 
 function showError(err) {
@@ -176,46 +188,96 @@ vintageSelect.addEventListener('change', function () {
   drawTimeLayer().catch(showError);
 });
 
+// ---- the group ----
+
+let selecting = 0; // the latest selectGroup call; an older one stops
+
+// Sets the page up for a group, by its id, or for all of Wales when id is
+// null: the group and its authorities, the vintage, datasets and colour
+// options, the outline and fit, the wards drawn, the title and the view
+// log. Used at start-up and when the drop-down changes.
+async function selectGroup(id) {
+  const call = ++selecting;
+  const file = id ? await loadGroup(id) : null;
+  if (call !== selecting) return;
+
+  appState.groupId = id;
+  appState.group = file ? Object.assign({}, file, { codes: new Set(file.wards) }) : null;
+  appState.groupAuthorities = [];
+  appState.outline = [];
+  const g = appState.group;
+  groupSelect.value = id || '';
+  document.title = g ? g.name + ' | Ward Map' : 'Ward Map';
+
+  const vintage = lookupVintage();
+  appState.displayVintage = vintage;
+  const entry = vintageEntry(appState.manifest, 'wards', vintage);  // throws, naming it, if the group's vintage is missing
+  document.getElementById('sourceNote').textContent = 'Boundaries: ' + boundarySources(appState.manifest, vintage).join(' ');
+  renderVintages(vintageSelect, vintageRow, vintagesOf(appState.manifest, 'wards'), vintage);
+
+  // Wards are found in this vintage, so only datasets built on it. The
+  // chosen measure stays if this vintage has it.
+  const datasets = await Promise.all(entriesFor(await loadDatasetManifest(), vintage).map(loadDataset));
+  if (call !== selecting) return;
+  appState.datasets = datasets;
+  renderColourOptions(colourSelect, colourRow, appState.datasets);
+  if ([...colourSelect.options].some(o => o.value === appState.colourBy)) colourSelect.value = appState.colourBy;
+  else appState.colourBy = '';
+
+  if (g) {
+    const authorities = await Promise.all(g.authorities.map(code => loadAuthority(appState.manifest, 'wards', vintage, code)));
+    if (call !== selecting) return;
+    appState.groupAuthorities = authorities;
+    const missing = missingWards(g, authorities);
+    if (missing.length) throw new Error('Group "' + id + '" lists wards not in the data: ' + missing.join(', '));
+
+    const groupWards = [];
+    authorities.forEach(a => a.wards.forEach(w => { if (groupContains(g, w.code)) groupWards.push(w); }));
+    appState.outline = groupOutline(groupWards);
+    view.fitBbox(bboxUnion(groupWards.map(w => w.bbox)));
+  } else {
+    view.fitBbox(bboxUnion(Object.values(entry.authorities).map(a => a.bbox)));
+  }
+  view.showOutline(appState.outline);
+  await drawTimeLayer();
+  applyColouring();
+  logEvent('wardmap_view', { group: appState.groupId });
+}
+
+// A choice in the drop-down: the pin, highlight and result belong to the
+// old group, so they go. The URL names the group by its id, or nothing.
+groupSelect.addEventListener('change', function () {
+  const id = groupSelect.value || null;
+  view.clearPin();
+  view.highlightWard(null);
+  renderMessage(resultEl, 'Enter a postcode or address, or click the map.', 'info');
+  renderFigures(figuresEl, [], null);
+  const url = new URL(location.href);
+  if (id) url.searchParams.set('group', id);
+  else url.searchParams.delete('group');
+  history.replaceState(null, '', url);
+  selectGroup(id).catch(showError);
+});
+
 // ---- start-up ----
 
 async function init() {
-  const groups = await loadGroups();
   const params = new URLSearchParams(location.search);
-  appState.groupId = params.get('group') || groups.default;
-  appState.group = groups.groups[appState.groupId];
-  if (!appState.group) throw new Error('Unknown group "' + appState.groupId + '". Known: ' + Object.keys(groups.groups).join(', '));
+  // No default group: without ?group= the page shows all of Wales.
+  // ?group= takes an id or an alias, and the URL is left as given.
+  const requested = params.get('group') || null;
+  const [index, manifest] = await Promise.all([loadGroupIndex(), loadManifest()]);
+  appState.manifest = manifest;
+  renderGroupOptions(groupSelect, index.groups);
 
-  const g = appState.group;
-  document.getElementById('groupName').textContent = g.name;
-  document.title = g.name + ' | Ward Map';
-
-  appState.manifest = await loadManifest();
-  appState.displayVintage = g.vintage;
-  vintageEntry(appState.manifest, g.layer, g.vintage);  // throws, naming it, if the group's vintage is missing
-  document.getElementById('sourceNote').textContent = 'Boundaries: ' + boundarySources(appState.manifest, g.vintage).join(' ');
-  renderVintages(vintageSelect, vintageRow, vintagesOf(appState.manifest, g.layer), g.vintage);
-
-  // Wards are found in the group's vintage, so only datasets built on it.
-  const datasets = entriesFor(await loadDatasetManifest(), g.vintage);
-  appState.datasets = await Promise.all(datasets.map(loadDataset));
-  renderColourOptions(colourSelect, colourRow, appState.datasets);
-
-  appState.groupAuthorities = await Promise.all(g.authorities.map(code => loadAuthority(appState.manifest, g.layer, g.vintage, code)));
-  const missing = missingWards(g, appState.groupAuthorities);
-  if (missing.length) throw new Error('Group "' + appState.groupId + '" lists wards not in the data: ' + missing.join(', '));
-
-  const groupWards = [];
-  appState.groupAuthorities.forEach(a => a.wards.forEach(w => { if (groupContains(g, w.code)) groupWards.push(w); }));
-  appState.outline = groupOutline(groupWards);
-  view.showOutline(appState.outline);
-
-  const bbox = groupWards.reduce((b, w) => [Math.min(b[0], w.bbox[0]), Math.min(b[1], w.bbox[1]),
-    Math.max(b[2], w.bbox[2]), Math.max(b[3], w.bbox[3])], [Infinity, Infinity, -Infinity, -Infinity]);
-  view.fitBbox(bbox);
-  await drawTimeLayer();
-
+  let id = null;
+  if (requested) {
+    const entry = findGroup(index, requested);
+    if (!entry) throw new Error('Unknown group "' + requested + '".');
+    id = entry.id;
+  }
+  await selectGroup(id);
   renderMessage(resultEl, 'Enter a postcode or address, or click the map.', 'info');
-  logEvent('wardmap_view', { group: appState.groupId });
 }
 
 init().catch(showError);

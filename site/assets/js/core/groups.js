@@ -1,17 +1,24 @@
 // Pure helpers for groups: named sets of wards such as an ancient parish.
+// At run time a group is its published file (assets/data/groups/<id>.json)
+// with `codes`, a Set of its ward codes.
 import { forEachRing } from './geometry.js';
 
-export function groupContains(group, wardCode) {
-  return group.wards.some(w => w.code === wardCode);
+// The index entry whose id or one of whose aliases is value, or null.
+export function findGroup(index, value) {
+  return index.groups.find(g => g.id === value || g.aliases.includes(value)) || null;
 }
 
-// Wards listed in the group that are missing from the loaded authorities.
-// A typo in data/groups.json should fail loudly, not silently shrink the
-// boundary.
+export function groupContains(group, wardCode) {
+  return group.codes.has(wardCode);
+}
+
+// The group's ward codes missing from the loaded authorities. A file that
+// does not match the boundaries should fail loudly, not silently shrink
+// the boundary.
 export function missingWards(group, authorities) {
   const present = new Set();
   authorities.forEach(a => a.wards.forEach(w => present.add(w.code)));
-  return group.wards.filter(w => !present.has(w.code)).map(w => w.code + ' (' + w.name + ')');
+  return [...group.codes].filter(code => !present.has(code));
 }
 
 // The group's outer boundary as a list of segments. The build keeps

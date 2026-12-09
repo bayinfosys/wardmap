@@ -18,16 +18,33 @@ const LOCATED_FROM = {
   drag: 'Pin placed by hand'
 };
 
+// The verdict line: "Inside <group>" or "Outside <group>", or null when
+// no group is chosen, so there is nothing to be inside. Pure.
+export function verdictText(inside, groupName) {
+  if (!groupName) return null;
+  return (inside ? 'Inside ' : 'Outside ') + groupName;
+}
+
 // r: { inside, groupName, wardName, authorityName, source, label,
-//      distanceM, notes: [string] }
+//      distanceM, notes: [string] }; with no group, groupName and inside
+//      are null and distanceM is not used.
 export function renderResult(el, r) {
   const node = document.getElementById('tpl-result').content.cloneNode(true);
-  node.querySelector('.result').classList.add(r.inside ? 'result--inside' : 'result--outside');
-  fill(node, '.result__verdict', (r.inside ? 'Inside ' : 'Outside ') + r.groupName);
+  const verdict = verdictText(r.inside, r.groupName);
+  if (verdict === null) {
+    // No group: no verdict and no distance to a boundary.
+    node.querySelector('.result__verdict').remove();
+    const distance = node.querySelector('.result__distance');
+    distance.previousElementSibling.remove();
+    distance.remove();
+  } else {
+    node.querySelector('.result').classList.add(r.inside ? 'result--inside' : 'result--outside');
+    fill(node, '.result__verdict', verdict);
+    fill(node, '.result__distance', formatDistance(r.distanceM));
+  }
   fill(node, '.result__ward', r.wardName || 'Not in a Welsh ward');
   fill(node, '.result__authority', r.authorityName || '-');
   fill(node, '.result__located', LOCATED_FROM[r.source] + (r.label ? ': ' + r.label : ''));
-  fill(node, '.result__distance', formatDistance(r.distanceM));
 
   const list = node.querySelector('.result__notes');
   r.notes.forEach(function (text) {

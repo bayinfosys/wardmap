@@ -1,9 +1,10 @@
-// Tests for formatDistance in site/assets/js/render/result.js. The rest
-// of the module needs a DOM and is out of scope here; importing it must
-// not, since Node has no document.
+// Tests for formatDistance and verdictText in
+// site/assets/js/render/result.js. The rest of the module needs a DOM
+// and is out of scope here; importing it must not, since Node has no
+// document.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatDistance } from '../../site/assets/js/render/result.js';
+import { formatDistance, verdictText } from '../../site/assets/js/render/result.js';
 
 test('render/result.js imports without a DOM', () => {
   assert.equal(typeof globalThis.document, 'undefined');
@@ -22,4 +23,13 @@ test('formatDistance: kilometres to one decimal place from 1 km', () => {
 test('formatDistance: unknown when there is no distance', () => {
   assert.equal(formatDistance(Infinity), 'unknown');
   assert.equal(formatDistance(NaN), 'unknown');
+});
+
+test('verdictText: inside or outside the named group', () => {
+  assert.equal(verdictText(true, 'Ancient Parish of Hawarden'), 'Inside Ancient Parish of Hawarden');
+  assert.equal(verdictText(false, 'Ancient Parish of Hawarden'), 'Outside Ancient Parish of Hawarden');
+});
+
+test('verdictText: no verdict when no group is chosen', () => {
+  assert.equal(verdictText(null, null), null);
 });

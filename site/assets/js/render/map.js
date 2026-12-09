@@ -156,6 +156,11 @@ export function createMapView(el, handlers) {
       }
     },
 
+    clearPin() {
+      if (pin) pin.remove();
+      pin = null;
+    },
+
     focus(lat, lng, zoom) { map.setView([lat, lng], Math.max(map.getZoom(), zoom)); },
 
     fitBbox(bbox) { map.fitBounds([[bbox[1], bbox[0]], [bbox[3], bbox[2]]], { padding: [20, 20] }); },

@@ -2,11 +2,11 @@
 // outside, distance) is recomputed from these on every check.
 export const appState = {
   manifest: null,
-  groupId: null,
-  group: null,           // entry from data/groups.json
+  groupId: null,         // the group's id; null when no group is chosen
+  group: null,           // assets/data/groups/<id>.json with codes, a Set; null for all of Wales
   groupAuthorities: [],  // prepared authorities the group spans
   outline: [],           // group boundary segments, for distance checks
   displayVintage: null,  // the time layer shown on the map
-  datasets: [],          // dataset files on the group's ward vintage
+  datasets: [],          // dataset files on the ward vintage in use
   colourBy: ''           // "<dataset index>:<measure id>", or '' for none
 };

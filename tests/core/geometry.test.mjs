@@ -2,11 +2,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  bboxContains, bboxIntersects, geometryBbox, forEachRing, pointInGeometry, distanceToSegmentsMetres
+  bboxContains, bboxIntersects, bboxUnion, geometryBbox, forEachRing, pointInGeometry, distanceToSegmentsMetres
 } from '../../site/assets/js/core/geometry.js';
 import { fixtureAuthority, ward, A, B, C } from '../helpers/fixture.mjs';
 
 const BOX = [0, 0, 2, 1]; // west, south, east, north
+
+test('bboxUnion: the smallest bbox holding them all', () => {
+  assert.deepEqual(bboxUnion([BOX, [-1, 0.5, 1, 3]]), [-1, 0, 2, 3]);
+  assert.deepEqual(bboxUnion([BOX]), BOX);
+});
+
+test('bboxUnion: nothing given is an empty bbox', () => {
+  assert.deepEqual(bboxUnion([]), [Infinity, Infinity, -Infinity, -Infinity]);
+});
 
 test('bboxContains: a point inside', () => {
   assert.equal(bboxContains(BOX, 1, 0.5), true);

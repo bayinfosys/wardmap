@@ -13,6 +13,13 @@ export function bboxIntersects(a, b) {
   return a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
 }
 
+// The smallest bbox holding every bbox given; [Infinity, Infinity,
+// -Infinity, -Infinity] when given none.
+export function bboxUnion(bboxes) {
+  return bboxes.reduce((b, x) => [Math.min(b[0], x[0]), Math.min(b[1], x[1]),
+    Math.max(b[2], x[2]), Math.max(b[3], x[3])], [Infinity, Infinity, -Infinity, -Infinity]);
+}
+
 export function geometryBbox(geometry) {
   const bbox = [Infinity, Infinity, -Infinity, -Infinity];
   forEachRing(geometry, function (ring) {
